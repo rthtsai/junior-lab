@@ -1,0 +1,161 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:05.132
+Part seven wraps up the week and connects it to what comes next.
+
+2
+00:00:06.298 --> 00:00:09.704
+Here are five numbers to remember from today.
+
+3
+00:00:10.386 --> 00:00:10.837
+First,
+
+4
+00:00:10.837 --> 00:00:20.615
+an eight billion parameter model shrinks from sixteen gigabytes to about four gigabytes when we go from F.P. sixteen to int four.
+
+5
+00:00:21.299 --> 00:00:24.917
+Second, the K.V. cache of Llama three point one,
+
+6
+00:00:24.917 --> 00:00:29.440
+eight B costs one hundred twenty-eight kilobytes per token.
+
+7
+00:00:30.193 --> 00:00:36.262
+Third, decode at int four with one user does only about four operations per byte,
+
+8
+00:00:36.262 --> 00:00:38.286
+far below any ridge point.
+
+9
+00:00:39.028 --> 00:00:45.162
+Fourth, the decode speed is at most the bandwidth divided by the bytes read per token.
+
+10
+00:00:45.881 --> 00:00:46.341
+Fifth,
+
+11
+00:00:46.341 --> 00:00:53.697
+that gives about thirty-one tokens per second for an eight B model on a Snapdragon X two Elite.
+
+12
+00:00:54.984 --> 00:01:00.616
+Before we finish, here are three common mistakes to avoid in your reports.
+
+13
+00:01:01.360 --> 00:01:07.509
+The first mistake is to use the tops rating to predict decode speed. For one user,
+
+14
+00:01:07.509 --> 00:01:08.934
+bandwidth decides.
+
+15
+00:01:09.573 --> 00:01:13.232
+The second mistake is to forget the K.V. cache.
+
+16
+00:01:13.937 --> 00:01:17.787
+It adds memory and slows decoding at long context.
+
+17
+00:01:18.461 --> 00:01:23.396
+The third mistake is to test only short prompts and only one run.
+
+18
+00:01:24.143 --> 00:01:28.447
+That hides out-of-memory failures and thermal throttling.
+
+19
+00:01:29.572 --> 00:01:33.521
+In week fifteen, you will measure all of this yourself.
+
+20
+00:01:34.150 --> 00:01:40.471
+You will run a quantized model on a real device and measure the time to first token,
+
+21
+00:01:40.843 --> 00:01:46.364
+tokens per second, and peak memory, with both a short and a long prompt.
+
+22
+00:01:47.060 --> 00:01:51.143
+Before you run anything, you will compute the ceiling,
+
+23
+00:01:51.143 --> 00:01:57.343
+and afterwards you will explain the gap between the ceiling and your measurement.
+
+24
+00:01:58.011 --> 00:02:04.031
+You will also compare two formats, for example Q eight zero against Q four K M,
+
+25
+00:02:04.031 --> 00:02:08.450
+in both speed and quality. Please bring today's formulas.
+
+26
+00:02:09.226 --> 00:02:13.306
+You will need them on the first page of your lab report.
+
+27
+00:02:14.571 --> 00:02:20.538
+This week also prepares you for track D of the final project, on-device N.L.P.
+
+28
+00:02:21.222 --> 00:02:26.750
+In track D, you build an N.L.P. application that runs fully on a device,
+
+29
+00:02:26.750 --> 00:02:31.663
+for example a private note summarizer or an offline translator.
+
+30
+00:02:32.358 --> 00:02:39.176
+You must report memory, speed, and quality, the same three kinds of numbers we used today.
+
+31
+00:02:39.826 --> 00:02:42.852
+You must show at least one failure case,
+
+32
+00:02:43.174 --> 00:02:49.670
+such as a long input that runs out of memory or a quantized model that loses accuracy,
+
+33
+00:02:49.670 --> 00:02:52.087
+and explain how you handled it.
+
+34
+00:02:52.760 --> 00:02:56.245
+And you must compare against a cloud baseline,
+
+35
+00:02:56.245 --> 00:03:01.397
+so you can say clearly what you traded for privacy and offline use.
+
+36
+00:03:02.569 --> 00:03:04.742
+That is the end of the video.
+
+37
+00:03:05.442 --> 00:03:10.359
+Please fill in the short post-video form. It has three questions.
+
+38
+00:03:11.048 --> 00:03:17.874
+The last question asks for your muddiest point, the one idea that was least clear to you.
+
+39
+00:03:18.483 --> 00:03:23.737
+Please answer it honestly, because it decides what we review next time.
+
+40
+00:03:24.394 --> 00:03:27.649
+Thank you for watching, and see you in class.

@@ -1,0 +1,401 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:05.494
+Part four is about the K.V. cache, the second big consumer of memory.
+
+2
+00:00:06.682 --> 00:00:07.139
+First,
+
+3
+00:00:07.139 --> 00:00:15.979
+the setup. The task is to generate long outputs without recomputing attention over the whole history at every step.
+
+4
+00:00:16.694 --> 00:00:22.844
+This matters because the cache can grow larger than the model weights themselves,
+
+5
+00:00:22.844 --> 00:00:26.260
+especially with long contexts or many users.
+
+6
+00:00:26.956 --> 00:00:34.476
+What you need first is attention from week three: each token produces a query, a key, and a value.
+
+7
+00:00:35.180 --> 00:00:36.978
+By the end of this part,
+
+8
+00:00:36.978 --> 00:00:43.420
+you can compute the cache size of a real model by hand and choose a way to shrink it.
+
+9
+00:00:44.643 --> 00:00:47.071
+Why do we cache keys and values?
+
+10
+00:00:47.886 --> 00:00:50.651
+When the model generates a new token,
+
+11
+00:00:50.651 --> 00:00:56.778
+that token must attend to every earlier token, so it needs their keys and values.
+
+12
+00:00:57.473 --> 00:01:04.532
+In causal attention, the keys and values of earlier tokens never change when new tokens arrive.
+
+13
+00:01:05.181 --> 00:01:07.887
+So we compute them once, store them,
+
+14
+00:01:07.887 --> 00:01:13.975
+and reuse them at every later step. This store is the K.V. cache. It is a trade.
+
+15
+00:01:14.703 --> 00:01:21.288
+We save a huge amount of compute, but we pay with memory that grows with every token.
+
+16
+00:01:22.448 --> 00:01:25.777
+Here is the formula for the size of the cache.
+
+17
+00:01:26.490 --> 00:01:32.371
+Multiply two, times the number of layers, times the number of key-value heads,
+
+18
+00:01:32.371 --> 00:01:40.063
+times the head dimension, times the sequence length, times the batch size, times the bytes per value.
+
+19
+00:01:40.738 --> 00:01:44.838
+The two is there because we store both keys and values.
+
+20
+00:01:45.529 --> 00:01:51.319
+The number of key-value heads can be smaller than the number of query heads.
+
+21
+00:01:51.970 --> 00:01:54.038
+We will see why in a moment.
+
+22
+00:01:54.669 --> 00:02:01.081
+Notice that the size grows linearly with the sequence length and with the batch size.
+
+23
+00:02:02.195 --> 00:02:06.174
+Let us compute it for Llama three point one, eight B.
+
+24
+00:02:06.843 --> 00:02:14.321
+It has thirty-two layers, eight key-value heads, and a head dimension of one hundred twenty-eight.
+
+25
+00:02:14.997 --> 00:02:18.538
+We store values in F.P. sixteen, two bytes each.
+
+26
+00:02:19.194 --> 00:02:29.856
+Per token, two times thirty-two times eight times one hundred twenty-eight times two is one hundred thirty-one thousand and seventy-two bytes,
+
+27
+00:02:29.856 --> 00:02:33.836
+which is exactly one hundred twenty-eight kilobytes.
+
+28
+00:02:34.500 --> 00:02:40.868
+For eight thousand one hundred ninety-two tokens, the cache is exactly one gigabyte.
+
+29
+00:02:41.534 --> 00:02:47.253
+Here we use binary units, so one gigabyte means two to the thirtieth bytes.
+
+30
+00:02:47.965 --> 00:02:55.196
+At the full context of one hundred twenty-eight thousand tokens, the cache is sixteen gigabytes.
+
+31
+00:02:55.968 --> 00:02:59.475
+That is as large as the F.P. sixteen weights.
+
+32
+00:03:00.117 --> 00:03:06.212
+And if eight users each have eight thousand tokens, the cache is eight gigabytes.
+
+33
+00:03:06.870 --> 00:03:14.043
+So for long contexts or many users, the cache, not the weights, becomes the main memory problem.
+
+34
+00:03:15.192 --> 00:03:18.164
+The cache costs speed as well as memory.
+
+35
+00:03:18.859 --> 00:03:25.257
+At every decode step, attention must read the keys and values of every earlier token,
+
+36
+00:03:25.257 --> 00:03:27.440
+so it reads the whole cache.
+
+37
+00:03:28.192 --> 00:03:33.725
+At eight thousand tokens, that is one gigabyte read per generated token,
+
+38
+00:03:33.725 --> 00:03:37.568
+on top of the four gigabytes of int four weights.
+
+39
+00:03:38.273 --> 00:03:44.601
+So decode slows down as the context grows, even when everything still fits in memory.
+
+40
+00:03:45.333 --> 00:03:51.698
+This means every method that shrinks the cache also speeds up long-context decoding.
+
+41
+00:03:52.423 --> 00:03:55.480
+We will compute this exactly in part six.
+
+42
+00:03:56.671 --> 00:04:03.571
+This chart shows the cache size for one user as the context grows, drawn on a linear scale.
+
+43
+00:04:04.285 --> 00:04:08.934
+The dashed line is the four gigabytes of the int four weights.
+
+44
+00:04:09.629 --> 00:04:16.834
+The cache passes that line at thirty-two thousand tokens and keeps growing in a straight line.
+
+45
+00:04:18.046 --> 00:04:22.628
+One way to shrink the cache is to store fewer key-value heads.
+
+46
+00:04:23.349 --> 00:04:29.494
+In multi-head attention, M.H.A., every query head has its own key and value head.
+
+47
+00:04:30.185 --> 00:04:37.486
+With the Llama shape, that would be thirty-two heads and five hundred twelve kilobytes per token.
+
+48
+00:04:38.134 --> 00:04:44.416
+In grouped-query attention, G.Q.A., groups of query heads share one key-value head.
+
+49
+00:04:45.088 --> 00:04:47.586
+Llama three point one uses eight,
+
+50
+00:04:47.586 --> 00:04:53.337
+so it stores one hundred twenty-eight kilobytes per token, four times less.
+
+51
+00:04:54.018 --> 00:05:00.044
+In multi-query attention, M.Q.A., all query heads share a single key-value head.
+
+52
+00:05:00.752 --> 00:05:06.129
+That would be only sixteen kilobytes per token, but quality can drop.
+
+53
+00:05:06.759 --> 00:05:11.229
+Multi-head latent attention, M.L.A., used in DeepSeek V two,
+
+54
+00:05:11.229 --> 00:05:16.520
+stores a small compressed vector and rebuilds keys and values from it.
+
+55
+00:05:17.252 --> 00:05:24.493
+The paper reports a ninety-three point three percent smaller cache than its multi-head baseline.
+
+56
+00:05:25.737 --> 00:05:31.314
+The next idea is about how cache memory is allocated, not how big it is.
+
+57
+00:05:31.964 --> 00:05:37.836
+Older serving systems reserved space for the maximum length of every request,
+
+58
+00:05:37.836 --> 00:05:43.022
+even if the answer turned out short. Most of that space was wasted.
+
+59
+00:05:43.676 --> 00:05:48.246
+PagedAttention splits the cache into small fixed-size blocks,
+
+60
+00:05:48.246 --> 00:05:51.767
+like pages in operating-system virtual memory.
+
+61
+00:05:52.462 --> 00:05:55.815
+Blocks are allocated only when tokens arrive,
+
+62
+00:05:55.815 --> 00:06:00.210
+and requests with the same prompt prefix can share blocks.
+
+63
+00:06:00.894 --> 00:06:08.651
+The v.L.L.M. paper reports two to four times higher throughput than earlier systems at the same latency.
+
+64
+00:06:09.918 --> 00:06:15.936
+A related idea is prefix caching. Many requests start with the same long prefix,
+
+65
+00:06:15.936 --> 00:06:19.396
+such as a system prompt or the same document.
+
+66
+00:06:20.027 --> 00:06:27.232
+The keys and values of that prefix are computed once and reused for every request that shares it.
+
+67
+00:06:27.993 --> 00:06:33.668
+This saves both prefill time and memory, so the time to first token drops.
+
+68
+00:06:34.333 --> 00:06:38.291
+But it only works if the prefix is exactly the same.
+
+69
+00:06:38.996 --> 00:06:46.305
+Change one early token, and every later key and value changes too, so the cache cannot be reused.
+
+70
+00:06:47.495 --> 00:06:50.348
+We can also quantize the cache itself.
+
+71
+00:06:51.030 --> 00:06:57.929
+Instead of storing keys and values in F.P. sixteen, we store them in int eight or int four.
+
+72
+00:06:58.642 --> 00:07:01.425
+For our eight thousand token example,
+
+73
+00:07:01.425 --> 00:07:10.450
+int four shrinks the cache from one gigabyte to two hundred fifty-six megabytes. The same outlier problem appears here.
+
+74
+00:07:11.172 --> 00:07:16.401
+Keys have a few large channels, so keys are best quantized per channel.
+
+75
+00:07:17.123 --> 00:07:24.250
+The Kivi method pushes the cache to two bits, quantizing keys per channel and values per token.
+
+76
+00:07:25.419 --> 00:07:29.997
+A third way to shrink the cache is to throw some tokens away.
+
+77
+00:07:30.631 --> 00:07:35.383
+In practice, attention concentrates on a small subset of tokens,
+
+78
+00:07:35.383 --> 00:07:38.353
+and many tokens are rarely attended to.
+
+79
+00:07:39.031 --> 00:07:43.782
+Eviction methods keep the most attended tokens and drop the rest.
+
+80
+00:07:44.497 --> 00:07:50.982
+Snap K.V., for example, looks at how the end of the prompt attends to earlier tokens,
+
+81
+00:07:50.982 --> 00:07:56.857
+and keeps the important ones for each head. The failure case is predictable.
+
+82
+00:07:57.490 --> 00:08:00.741
+If a dropped token becomes important later,
+
+83
+00:08:00.741 --> 00:08:08.148
+for example a number the user asks about in a follow-up question, the model can no longer see it.
+
+84
+00:08:09.348 --> 00:08:13.437
+Another idea is to cap the cache with a sliding window.
+
+85
+00:08:14.211 --> 00:08:19.024
+Each layer keeps only the keys and values of the last W tokens.
+
+86
+00:08:19.686 --> 00:08:24.138
+Mistral seven B used a window of four thousand ninety-six.
+
+87
+00:08:24.820 --> 00:08:33.529
+With our shape, the cache then stops growing at four thousand ninety-six times one hundred twenty-eight kilobytes,
+
+88
+00:08:33.529 --> 00:08:36.585
+which is five hundred twelve megabytes.
+
+89
+00:08:37.309 --> 00:08:43.620
+This works well when recent context is enough, such as ordinary chat or local text.
+
+90
+00:08:44.271 --> 00:08:48.707
+But it fails when the answer depends on a fact from far back.
+
+91
+00:08:49.420 --> 00:08:55.410
+If a name was defined ten thousand tokens ago, it has already left the window.
+
+92
+00:08:56.145 --> 00:09:01.811
+Stacked layers can pass some information forward, but there is no guarantee.
+
+93
+00:09:02.461 --> 00:09:06.364
+Test long-range questions before you trust a window.
+
+94
+00:09:07.481 --> 00:09:12.936
+Pause the video and try this with your neighbor, for about three minutes.
+
+95
+00:09:13.586 --> 00:09:21.572
+A model has twenty-eight layers, four key-value heads, and a head dimension of one hundred twenty-eight,
+
+96
+00:09:21.572 --> 00:09:26.180
+stored in F.P. sixteen. First, compute the bytes per token.
+
+97
+00:09:26.832 --> 00:09:33.090
+Second, compute the cache for thirty-two thousand seven hundred sixty-eight tokens.
+
+98
+00:09:33.844 --> 00:09:37.307
+Third, discuss which helps more for ten users:
+
+99
+00:09:37.307 --> 00:09:43.329
+quantizing the cache to int four, or changing from four key-value heads to one.
+
+100
+00:09:43.960 --> 00:09:46.957
+Continue the video when your group is done.

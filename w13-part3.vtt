@@ -1,0 +1,121 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:05.870
+Part three is a short summary of quantization before the second checkpoint.
+
+2
+00:00:07.096 --> 00:00:10.410
+Here is what to remember from quantization.
+
+3
+00:00:11.118 --> 00:00:16.000
+First, the number of bits sets both the size and the decode speed.
+
+4
+00:00:16.652 --> 00:00:21.352
+Going from sixteen to four bits means four times fewer bytes.
+
+5
+00:00:22.041 --> 00:00:24.898
+Second, every scheme computes a scale,
+
+6
+00:00:24.898 --> 00:00:31.517
+which is the range divided by the number of steps, using either absmax or a zero point.
+
+7
+00:00:32.165 --> 00:00:35.384
+Third, outliers break a single shared scale.
+
+8
+00:00:36.026 --> 00:00:39.876
+Per-channel and group-wise scales contain the damage.
+
+9
+00:00:40.588 --> 00:00:46.254
+Fourth, P.T.Q. methods such as G.P.T.Q., A.W.Q., and SmoothQuant are cheap,
+
+10
+00:00:46.254 --> 00:00:50.559
+while Q.A.T. costs more but works best at very low bits.
+
+11
+00:00:51.200 --> 00:00:57.697
+Fifth, always evaluate on your own task, because average scores can hide a large drop.
+
+12
+00:00:58.878 --> 00:01:02.097
+Here is a quick guide for choosing a format.
+
+13
+00:01:02.766 --> 00:01:09.938
+On a server G.P.U., if quality is the only goal, B.F. sixteen or F.P. eight is the safe choice.
+
+14
+00:01:10.710 --> 00:01:16.001
+If you want to serve more users on the same G.P.U., four-bit weights,
+
+15
+00:01:16.001 --> 00:01:22.214
+either integer or F.P. four with block scales, free up memory for more requests.
+
+16
+00:01:22.925 --> 00:01:29.232
+On a laptop or phone, group-wise int four, such as Q four K M, is the usual default.
+
+17
+00:01:29.896 --> 00:01:33.815
+On very small devices, people go down to three, two,
+
+18
+00:01:33.815 --> 00:01:38.714
+or even ternary bits, and they accept a noticeable quality cost.
+
+19
+00:01:39.924 --> 00:01:48.866
+Let us make one decision together. The goal is to summarize private notes on a laptop with sixteen gigabytes of memory.
+
+20
+00:01:49.540 --> 00:01:53.864
+An eight B model in F.P. sixteen needs sixteen gigabytes,
+
+21
+00:01:53.864 --> 00:01:57.581
+so it does not fit next to the operating system.
+
+22
+00:01:58.277 --> 00:02:03.173
+The same model in Q four K M takes four point nine two gigabytes,
+
+23
+00:02:03.173 --> 00:02:06.411
+which leaves plenty of room for the cache.
+
+24
+00:02:07.075 --> 00:02:11.193
+Then we check quality, for example on fifty real notes,
+
+25
+00:02:11.193 --> 00:02:16.884
+comparing the summaries against the F.P. sixteen model running on a server.
+
+26
+00:02:17.624 --> 00:02:21.066
+If quality holds, we ship the int four model.
+
+27
+00:02:21.775 --> 00:02:26.000
+If not, we try Q five or Q six, or a better calibration.
+
+28
+00:02:27.180 --> 00:02:33.123
+This is checkpoint two. Please pause the video and open the checkpoint two form.
+
+29
+00:02:33.813 --> 00:02:40.239
+The questions ask you to apply the quantization formulas and to spot a failure case.
+
+30
+00:02:40.994 --> 00:02:43.799
+Continue the video when you are done.

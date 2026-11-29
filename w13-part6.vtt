@@ -1,0 +1,933 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:08.299
+Part six is about hardware. We will turn the memory wall into a formula and use it to predict real speeds.
+
+2
+00:00:09.460 --> 00:00:09.919
+First,
+
+3
+00:00:09.919 --> 00:00:17.266
+the setup. The task is to predict how fast a model can run on a device before running anything.
+
+4
+00:00:17.963 --> 00:00:23.453
+This matters because it tells you which device and which format to pick,
+
+5
+00:00:23.453 --> 00:00:27.189
+and when a measured result is suspiciously slow.
+
+6
+00:00:27.978 --> 00:00:32.780
+What you need first are the ideas from parts one, two, and four:
+
+7
+00:00:32.780 --> 00:00:39.382
+decode reads all the weights, quantization shrinks them, and the cache adds more bytes.
+
+8
+00:00:40.096 --> 00:00:47.236
+By the end of this part, you can compute a ceiling on tokens per second from just two numbers.
+
+9
+00:00:48.509 --> 00:00:54.649
+A computer can run a model on three kinds of processors. The C.P.U. is flexible.
+
+10
+00:00:55.392 --> 00:00:59.073
+It runs any code, but it has relatively few cores.
+
+11
+00:00:59.783 --> 00:01:06.746
+The G.P.U. has thousands of simple cores and, on discrete cards, very high memory bandwidth.
+
+12
+00:01:07.441 --> 00:01:13.220
+The N.P.U., or neural processing unit, is built around fixed matrix engines.
+
+13
+00:01:13.857 --> 00:01:17.938
+It does a narrow set of operations at very low power.
+
+14
+00:01:18.701 --> 00:01:26.068
+N.P.U.s work best with int eight or int four numbers and with fixed tensor shapes known in advance.
+
+15
+00:01:26.738 --> 00:01:34.378
+On laptops and phones, all three often share the same memory, so they also share the same bandwidth.
+
+16
+00:01:35.484 --> 00:01:38.810
+Most laptops and phones use unified memory.
+
+17
+00:01:39.534 --> 00:01:44.724
+The C.P.U., the G.P.U., and the N.P.U. all share one pool of memory.
+
+18
+00:01:45.418 --> 00:01:51.023
+This is convenient, because there is no copy to a separate graphics card,
+
+19
+00:01:51.023 --> 00:01:55.400
+and a laptop with a large memory can load a large model.
+
+20
+00:01:56.162 --> 00:01:59.217
+But all the engines share one bandwidth.
+
+21
+00:01:59.931 --> 00:02:06.997
+If the N.P.U. and the C.P.U. both read memory, they compete. A desktop G.P.U. is the opposite.
+
+22
+00:02:07.764 --> 00:02:11.598
+Its own memory is much faster, but limited in size,
+
+23
+00:02:11.598 --> 00:02:15.883
+so a model that does not fit must be split or offloaded.
+
+24
+00:02:17.028 --> 00:02:21.047
+Every chip has two limits. The first is peak compute,
+
+25
+00:02:21.047 --> 00:02:27.419
+measured in operations per second, for example tera operations per second, or tops.
+
+26
+00:02:28.091 --> 00:02:33.036
+The second is memory bandwidth, measured in gigabytes per second.
+
+27
+00:02:33.701 --> 00:02:39.502
+To know which limit applies, we compute the arithmetic intensity of the work:
+
+28
+00:02:39.502 --> 00:02:43.193
+how many operations we do for each byte we move.
+
+29
+00:02:43.886 --> 00:02:49.822
+If the intensity is low, the chip waits for memory, and we are bandwidth-bound.
+
+30
+00:02:50.471 --> 00:02:55.847
+If it is high, the chip is busy computing, and we are compute-bound.
+
+31
+00:02:57.049 --> 00:03:00.832
+The roofline model puts these limits into one line.
+
+32
+00:03:01.449 --> 00:03:05.227
+The attainable speed is the minimum of two things:
+
+33
+00:03:05.227 --> 00:03:10.366
+the peak compute, and the bandwidth times the arithmetic intensity.
+
+34
+00:03:11.097 --> 00:03:14.970
+The point where they meet is called the ridge point.
+
+35
+00:03:15.651 --> 00:03:19.104
+It equals peak compute divided by bandwidth.
+
+36
+00:03:19.776 --> 00:03:27.038
+Work with an intensity below the ridge point is bandwidth-bound. Work above it is compute-bound.
+
+37
+00:03:28.262 --> 00:03:33.825
+Let us compute a ridge point for a real chip, the Snapdragon X two Elite.
+
+38
+00:03:34.501 --> 00:03:38.317
+Its N.P.U. is rated at eighty tops for int eight.
+
+39
+00:03:39.021 --> 00:03:47.749
+The standard X two Elite has L.P.D.D.R. five X memory with one hundred fifty-two gigabytes per second of bandwidth.
+
+40
+00:03:48.493 --> 00:03:59.975
+Eighty tera operations divided by one hundred fifty-two gigabytes per second gives a ridge point of about five hundred twenty-six operations per byte.
+
+41
+00:04:00.660 --> 00:04:04.702
+Now look at decode with int four weights and one user.
+
+42
+00:04:05.390 --> 00:04:10.966
+Each weight is used for one multiply and one add, which is two operations,
+
+43
+00:04:10.966 --> 00:04:16.089
+and it costs half a byte to read. That is four operations per byte.
+
+44
+00:04:16.751 --> 00:04:21.426
+Four is about one hundred thirty times below the ridge point.
+
+45
+00:04:22.143 --> 00:04:25.804
+Decode on this chip is completely bandwidth-bound.
+
+46
+00:04:26.985 --> 00:04:30.008
+Where does the bandwidth number come from?
+
+47
+00:04:30.827 --> 00:04:37.238
+It is the number of transfers per second times the width of the memory bus in bytes.
+
+48
+00:04:37.921 --> 00:04:46.781
+The X two Elite uses L.P.D.D.R. five X memory at nine thousand five hundred twenty-three million transfers per second,
+
+49
+00:04:46.781 --> 00:04:49.860
+with a one hundred twenty-eight bit bus.
+
+50
+00:04:50.526 --> 00:04:59.690
+Nine thousand five hundred twenty-three million times sixteen bytes is about one hundred fifty-two gigabytes per second.
+
+51
+00:05:00.413 --> 00:05:06.981
+The X two Elite Extreme has the same memory speed but a one hundred ninety-two bit bus,
+
+52
+00:05:06.981 --> 00:05:11.889
+which gives about two hundred twenty-eight gigabytes per second.
+
+53
+00:05:12.582 --> 00:05:19.329
+So a wider bus moves more bytes per transfer, and that directly raises the decode ceiling.
+
+54
+00:05:20.542 --> 00:05:25.364
+This is the roofline for that chip, on log scales on both axes,
+
+55
+00:05:25.364 --> 00:05:29.421
+because the values span several orders of magnitude.
+
+56
+00:05:30.177 --> 00:05:36.239
+The sloped part is the bandwidth limit, and the flat part is the compute limit.
+
+57
+00:05:36.926 --> 00:05:41.095
+Decode at batch one sits far to the left, on the slope,
+
+58
+00:05:41.095 --> 00:05:45.568
+where only a tiny fraction of the eighty tops can be used.
+
+59
+00:05:46.301 --> 00:05:50.802
+Prefill of a long prompt reuses each weight for many tokens,
+
+60
+00:05:50.802 --> 00:05:54.403
+so it moves to the right, toward the flat roof.
+
+61
+00:05:55.518 --> 00:05:59.408
+From this, we get the most useful formula of the day.
+
+62
+00:06:00.160 --> 00:06:08.065
+The decode speed in tokens per second is at most the memory bandwidth divided by the bytes read per token.
+
+63
+00:06:08.702 --> 00:06:13.400
+And the bytes read per token are roughly the size of the model,
+
+64
+00:06:13.400 --> 00:06:17.725
+plus the size of the K.V. cache that attention must read.
+
+65
+00:06:18.451 --> 00:06:21.228
+This is a ceiling, not a prediction.
+
+66
+00:06:21.990 --> 00:06:26.306
+Real systems reach perhaps fifty to eighty percent of it.
+
+67
+00:06:26.935 --> 00:06:32.729
+And notice what is missing from the formula. Compute does not appear at all.
+
+68
+00:06:33.408 --> 00:06:37.491
+Only bytes and bandwidth matter for single-user decode.
+
+69
+00:06:38.665 --> 00:06:44.669
+Let us compute ceilings for an eight billion parameter model on the X two Elite,
+
+70
+00:06:44.669 --> 00:06:48.346
+with one hundred fifty-two gigabytes per second.
+
+71
+00:06:49.015 --> 00:06:51.612
+In F.P. sixteen, sixteen gigabytes,
+
+72
+00:06:51.612 --> 00:06:56.956
+the ceiling is nine point five tokens per second. That is slow to read.
+
+73
+00:06:57.699 --> 00:07:03.247
+In int eight, eight gigabytes, the ceiling is nineteen tokens per second.
+
+74
+00:07:03.950 --> 00:07:08.438
+With the Q four K M file of four point nine two gigabytes,
+
+75
+00:07:08.438 --> 00:07:12.925
+the ceiling is about thirty point nine tokens per second.
+
+76
+00:07:13.637 --> 00:07:20.474
+At eight thousand tokens of context, attention also reads one gigabyte of cache per token,
+
+77
+00:07:20.474 --> 00:07:26.019
+so the ceiling drops to about twenty-five point seven tokens per second.
+
+78
+00:07:26.727 --> 00:07:33.701
+This is why quantizing the weights and the cache both matter for speed, not only for memory.
+
+79
+00:07:34.987 --> 00:07:40.507
+Here is the same four point nine two gigabyte model on different devices.
+
+80
+00:07:41.217 --> 00:07:48.658
+The X two Elite Extreme has a wider memory bus with two hundred twenty-eight gigabytes per second,
+
+81
+00:07:48.658 --> 00:07:53.137
+so its ceiling rises to about forty-six tokens per second.
+
+82
+00:07:53.819 --> 00:08:00.182
+A desktop R.T.X. forty ninety has about one thousand and eight gigabytes per second,
+
+83
+00:08:00.182 --> 00:08:04.652
+for a ceiling of about two hundred five tokens per second.
+
+84
+00:08:05.356 --> 00:08:12.478
+A data-center H one hundred has about three thousand three hundred fifty gigabytes per second,
+
+85
+00:08:12.478 --> 00:08:16.038
+for a ceiling of about six hundred eighty-one.
+
+86
+00:08:16.669 --> 00:08:20.376
+Notice that the ranking follows bandwidth exactly.
+
+87
+00:08:20.994 --> 00:08:25.066
+The N.P.U.'s tops rating did not enter the calculation.
+
+88
+00:08:26.234 --> 00:08:31.191
+Prefill is on the compute side, so the tops number matters here.
+
+89
+00:08:31.838 --> 00:08:36.836
+A forward pass costs about two operations per parameter per token.
+
+90
+00:08:37.629 --> 00:08:43.273
+For eight billion parameters, that is sixteen billion operations per token.
+
+91
+00:08:43.932 --> 00:08:45.048
+At eighty tops,
+
+92
+00:08:45.048 --> 00:08:51.893
+an ideal prefill would process five thousand tokens per second. Real prefill is much lower.
+
+93
+00:08:52.542 --> 00:08:57.798
+The engine is never fully used, attention adds work for long prompts,
+
+94
+00:08:57.798 --> 00:09:01.912
+and some operations may not run on the N.P.U. at all.
+
+95
+00:09:02.615 --> 00:09:09.793
+Still, this explains why prefill is many times faster per token than decode on the same device.
+
+96
+00:09:11.030 --> 00:09:14.831
+Here is why prefill speed matters for long prompts.
+
+97
+00:09:15.518 --> 00:09:18.365
+Take a prompt of four thousand tokens.
+
+98
+00:09:19.036 --> 00:09:26.027
+If prefill runs at five hundred tokens per second, the time to first token is eight seconds.
+
+99
+00:09:26.687 --> 00:09:33.874
+If we processed the prompt token by token at the decode speed of twenty-five tokens per second,
+
+100
+00:09:33.874 --> 00:09:36.975
+it would take one hundred sixty seconds.
+
+101
+00:09:37.697 --> 00:09:43.350
+Processing the prompt in parallel is what makes long prompts usable at all.
+
+102
+00:09:44.114 --> 00:09:49.347
+And it is also why a compute engine like the N.P.U. can help prefill,
+
+103
+00:09:49.347 --> 00:09:52.305
+even though it helps decode much less.
+
+104
+00:09:53.573 --> 00:09:57.959
+Batching changes the picture. If B users decode together,
+
+105
+00:09:57.959 --> 00:10:05.269
+each weight is read once and used B times, so the arithmetic intensity grows by a factor of B.
+
+106
+00:10:05.938 --> 00:10:09.606
+With int four weights and a batch of sixty-four,
+
+107
+00:10:09.606 --> 00:10:15.414
+the intensity rises from four to two hundred fifty-six operations per byte.
+
+108
+00:10:16.132 --> 00:10:22.419
+Total throughput rises almost B times, while each user's speed stays about the same,
+
+109
+00:10:22.419 --> 00:10:25.487
+until the work reaches the compute roof.
+
+110
+00:10:26.168 --> 00:10:31.211
+This is how servers make tokens cheap, which we saw in part one.
+
+111
+00:10:31.897 --> 00:10:39.019
+But on a phone or laptop, there is usually only one user, so batch is one, and bandwidth rules.
+
+112
+00:10:40.246 --> 00:10:45.015
+Speculative decoding fits devices especially well. At batch one,
+
+113
+00:10:45.015 --> 00:10:49.262
+the compute engine sits mostly idle, waiting for memory.
+
+114
+00:10:49.971 --> 00:10:54.641
+Verifying k draft tokens costs about one read of the weights,
+
+115
+00:10:54.641 --> 00:11:00.460
+just like batching k tokens together, so the idle compute does useful work.
+
+116
+00:11:01.082 --> 00:11:09.116
+The cost is that a small draft model must also fit in memory and also reads bytes from the same bandwidth.
+
+117
+00:11:09.872 --> 00:11:16.774
+It works best on predictable text, such as code or templates, where the draft is often right.
+
+118
+00:11:17.963 --> 00:11:22.322
+Let us see where the ceiling works and where it misleads.
+
+119
+00:11:23.032 --> 00:11:25.949
+For decode on a laptop G.P.U. or a Mac,
+
+120
+00:11:25.949 --> 00:11:34.923
+measured speeds often land at roughly sixty to eighty percent of the bandwidth ceiling, so the formula is a good guide.
+
+121
+00:11:35.574 --> 00:11:39.513
+On phones, sustained load causes thermal throttling.
+
+122
+00:11:40.257 --> 00:11:43.156
+The chip heats up and lowers its clock,
+
+123
+00:11:43.156 --> 00:11:48.805
+so the speed after one minute is lower than the speed in the first seconds.
+
+124
+00:11:49.485 --> 00:11:55.440
+On N.P.U.s, any operation the N.P.U. does not support falls back to the C.P.U.,
+
+125
+00:11:55.440 --> 00:11:59.888
+and the data transfer can cost more than the N.P.U. saves.
+
+126
+00:12:00.646 --> 00:12:07.494
+For very small models, fixed overheads such as kernel launches and scheduling can dominate,
+
+127
+00:12:07.494 --> 00:12:10.880
+and the byte count no longer predicts speed.
+
+128
+00:12:12.139 --> 00:12:15.994
+Here is how to read a measurement against the ceiling.
+
+129
+00:12:16.710 --> 00:12:24.850
+Our ceiling for the eight B Q four K M model on the X two Elite is about thirty point nine tokens per second.
+
+130
+00:12:25.544 --> 00:12:29.156
+Suppose you measure twenty-two tokens per second.
+
+131
+00:12:29.924 --> 00:12:37.356
+Twenty-two divided by thirty point nine is about seventy-one percent of the ceiling. That is healthy.
+
+132
+00:12:38.025 --> 00:12:41.358
+Now suppose you measure six tokens per second.
+
+133
+00:12:42.037 --> 00:12:49.005
+That is only about nineteen percent of the ceiling. At nineteen percent, something is wrong.
+
+134
+00:12:49.677 --> 00:12:54.004
+Typical causes are operations falling back to the C.P.U.,
+
+135
+00:12:54.004 --> 00:12:59.393
+thermal throttling, or a runtime built without the right acceleration.
+
+136
+00:13:00.125 --> 00:13:02.969
+This is the whole point of the ceiling.
+
+137
+00:13:03.690 --> 00:13:06.585
+It turns a raw number into a diagnosis.
+
+138
+00:13:07.740 --> 00:13:13.507
+On a phone or laptop, energy is a budget too, because the battery is finite.
+
+139
+00:13:14.272 --> 00:13:19.946
+A large share of the energy of inference goes into moving bytes from memory,
+
+140
+00:13:19.946 --> 00:13:21.812
+not into the arithmetic.
+
+141
+00:13:22.536 --> 00:13:29.922
+So quantization helps the battery as well: fewer bytes read per token means fewer joules per token.
+
+142
+00:13:30.689 --> 00:13:34.741
+The N.P.U. is designed to do matrix math at low power,
+
+143
+00:13:34.741 --> 00:13:42.096
+and it is most efficient when the whole model graph runs on it without falling back to the C.P.U.
+
+144
+00:13:42.730 --> 00:13:49.793
+When you measure in week fifteen, try to note the power or battery drain as well as the speed.
+
+145
+00:13:51.040 --> 00:13:56.825
+Now the software. You do not program the N.P.U. directly. You use a runtime.
+
+146
+00:13:57.500 --> 00:14:03.232
+Llama dot C.P.P. loads G.G.U.F. files and runs them on C.P.U.s and G.P.U.s,
+
+147
+00:14:03.232 --> 00:14:06.670
+with the k quant formats we saw in part two.
+
+148
+00:14:07.348 --> 00:14:10.789
+Onyx runtime runs model graphs on many devices.
+
+149
+00:14:11.479 --> 00:14:18.284
+With the Q.N.N. execution provider, it sends supported operations to the Qualcomm N.P.U.
+
+150
+00:14:18.999 --> 00:14:27.417
+Qualcomm's A.I. Hub and the Q.N.N. software kit compile and profile models specifically for Snapdragon chips.
+
+151
+00:14:28.106 --> 00:14:32.101
+M.L.X. is Apple's array framework for Apple silicon,
+
+152
+00:14:32.101 --> 00:14:36.096
+which uses one unified memory for C.P.U. and G.P.U.
+
+153
+00:14:36.762 --> 00:14:37.953
+In week fifteen,
+
+154
+00:14:37.953 --> 00:14:44.653
+you will use some of these tools and compare their numbers with your ceiling calculation.
+
+155
+00:14:45.878 --> 00:14:49.887
+Here is the typical path from a checkpoint to a device.
+
+156
+00:14:50.553 --> 00:14:55.557
+First, start from a trained checkpoint, for example from Hugging Face.
+
+157
+00:14:56.175 --> 00:15:01.402
+Second, convert and quantize it into the format your runtime needs,
+
+158
+00:15:01.402 --> 00:15:04.444
+such as G.G.U.F. for llama dot C.P.P.,
+
+159
+00:15:04.701 --> 00:15:09.921
+or an onyx graph for onyx runtime. Third, compile it for the target.
+
+160
+00:15:10.606 --> 00:15:17.566
+N.P.U.s usually need fixed input shapes, so the context length may be fixed at compile time.
+
+161
+00:15:18.264 --> 00:15:21.286
+Fourth, profile it on the device itself,
+
+162
+00:15:21.286 --> 00:15:26.726
+and look for slow operations or operations that fall back to the C.P.U.
+
+163
+00:15:27.409 --> 00:15:33.681
+Each step can change the speed or the quality, so check the numbers after each one.
+
+164
+00:15:34.848 --> 00:15:39.506
+Here is a deployment checklist that combines everything so far.
+
+165
+00:15:40.156 --> 00:15:42.844
+Step one: pick a model and a format,
+
+166
+00:15:42.844 --> 00:15:49.342
+for example a three billion parameter model at int four. Step two: compute the memory.
+
+167
+00:15:50.094 --> 00:15:55.073
+Add the weights and the K.V. cache at your maximum context length.
+
+168
+00:15:55.811 --> 00:16:01.537
+Step three: compute the decode ceiling, bandwidth divided by bytes per token.
+
+169
+00:16:02.235 --> 00:16:09.355
+Step four: measure the time to first token, tokens per second, and peak memory on real prompts.
+
+170
+00:16:10.050 --> 00:16:16.684
+Step five: evaluate quality on your own task, and compare it with the full-precision model.
+
+171
+00:16:17.321 --> 00:16:24.377
+If any measurement is far from your calculation, you have found something worth investigating.
+
+172
+00:16:25.532 --> 00:16:28.952
+Let us run the checklist once with numbers.
+
+173
+00:16:29.687 --> 00:16:35.988
+Take a model with three point two billion parameters at about four point five bits,
+
+174
+00:16:35.988 --> 00:16:43.504
+with twenty-eight layers, eight key-value heads, and a head dimension of one hundred twenty-eight.
+
+175
+00:16:44.258 --> 00:16:49.626
+The weights take three point two times four point five divided by eight,
+
+176
+00:16:49.626 --> 00:16:52.086
+about one point eight gigabytes.
+
+177
+00:16:52.767 --> 00:17:00.243
+The cache costs two times twenty-eight times eight times one hundred twenty-eight times two bytes,
+
+178
+00:17:00.243 --> 00:17:03.980
+which is one hundred twelve kilobytes per token.
+
+179
+00:17:04.647 --> 00:17:08.286
+At eight thousand one hundred ninety-two tokens,
+
+180
+00:17:08.286 --> 00:17:14.730
+that is eight hundred ninety-six megabytes, or about zero point nine four gigabytes.
+
+181
+00:17:15.408 --> 00:17:19.030
+With one hundred fifty-two gigabytes per second,
+
+182
+00:17:19.030 --> 00:17:27.557
+the decode ceiling is one hundred fifty-two divided by two point seven four, about fifty-five tokens per second.
+
+183
+00:17:28.232 --> 00:17:33.539
+If you measure twenty tokens per second, you know something is wrong,
+
+184
+00:17:33.539 --> 00:17:37.846
+perhaps a fallback to the C.P.U. or thermal throttling.
+
+185
+00:17:39.063 --> 00:17:41.607
+Now let us look at recent research.
+
+186
+00:17:42.276 --> 00:17:48.426
+Every item here comes from a paper you can find in the source list for this week.
+
+187
+00:17:49.690 --> 00:17:52.798
+The first trend is native low-bit models,
+
+188
+00:17:52.798 --> 00:17:57.725
+trained low-bit from the start rather than quantized afterwards.
+
+189
+00:17:58.415 --> 00:18:04.449
+The BitNet b one point five eight two B four T report, from twenty twenty-five,
+
+190
+00:18:04.449 --> 00:18:09.489
+describes a model with ternary weights and eight-bit activations.
+
+191
+00:18:10.252 --> 00:18:15.593
+It has two billion parameters and was trained on four trillion tokens.
+
+192
+00:18:16.243 --> 00:18:22.048
+The authors describe it as the first open native one-bit model at this scale.
+
+193
+00:18:22.737 --> 00:18:26.880
+Its non-embedding memory is zero point four gigabytes,
+
+194
+00:18:26.880 --> 00:18:34.320
+compared with two point six gigabytes for Qwen two point five, one point five B in B.F. sixteen.
+
+195
+00:18:35.079 --> 00:18:43.272
+Even the int four versions of that Qwen model made with G.P.T.Q. and A.W.Q. take zero point seven gigabytes,
+
+196
+00:18:43.272 --> 00:18:45.244
+still larger than BitNet.
+
+197
+00:18:45.996 --> 00:18:51.587
+The authors report quality on par with similar-size full-precision models,
+
+198
+00:18:51.587 --> 00:18:54.760
+so ternary training is now a real option.
+
+199
+00:18:56.030 --> 00:18:59.842
+The second trend is training itself in four bits.
+
+200
+00:19:00.576 --> 00:19:02.218
+In twenty twenty-five,
+
+201
+00:19:02.218 --> 00:19:10.204
+researchers at Nvidia trained a twelve billion parameter model on ten trillion tokens with N.V. F.P. four.
+
+202
+00:19:10.879 --> 00:19:17.504
+The authors describe it as the longest publicly documented four-bit training run so far.
+
+203
+00:19:18.120 --> 00:19:23.939
+To make it work, they used random Hadamard transforms to spread out outliers,
+
+204
+00:19:23.939 --> 00:19:30.438
+stochastic rounding for unbiased gradients, and two-dimensional quantization schemes.
+
+205
+00:19:31.113 --> 00:19:35.419
+They also kept a few sensitive layers in higher precision.
+
+206
+00:19:36.124 --> 00:19:42.516
+The training loss and downstream accuracy were comparable to an F.P. eight baseline.
+
+207
+00:19:43.206 --> 00:19:50.622
+This shows that block scaling, the method we just computed by hand, is enough, even for training.
+
+208
+00:19:51.841 --> 00:19:56.828
+The third trend is careful benchmarking of K.V. cache compression.
+
+209
+00:19:57.531 --> 00:20:09.161
+A twenty twenty-six study from the University of Bayreuth measured both task quality and system performance for many cache methods in long-context serving.
+
+210
+00:20:09.807 --> 00:20:17.630
+Their first finding is that the compression ratio alone is a poor predictor of end-to-end performance.
+
+211
+00:20:18.311 --> 00:20:24.036
+In their tests, four-bit Kivi gave the most stable quality, while Snap K.V.,
+
+212
+00:20:24.036 --> 00:20:30.591
+which keeps only the most attended tokens, gave the strongest long-context throughput.
+
+213
+00:20:31.340 --> 00:20:38.387
+Their conclusion is that the method should be chosen per workload. There is no single winner.
+
+214
+00:20:39.536 --> 00:20:43.022
+The fourth result is a warning about N.P.U.s.
+
+215
+00:20:43.655 --> 00:20:53.372
+A twenty twenty-six study from Leiden University analyzed mobile inference stage by stage on a Snapdragon eight Gen three phone.
+
+216
+00:20:54.101 --> 00:21:01.472
+In their setup, the C.P.U. was up to one point six times faster than the N.P.U. during prefill.
+
+217
+00:21:02.115 --> 00:21:08.644
+During decode, the N.P.U. was only one point zero five to one point two times faster,
+
+218
+00:21:08.644 --> 00:21:14.943
+which fits our analysis: decode is memory-bound, so a faster engine helps little.
+
+219
+00:21:15.632 --> 00:21:22.339
+They also found that more N.P.U. offloading raised energy use by up to fifty-one percent,
+
+220
+00:21:22.339 --> 00:21:26.861
+because of scheduling overheads and fallbacks to the C.P.U.
+
+221
+00:21:27.598 --> 00:21:31.658
+So the N.P.U. is a tool, not magic. You must measure.
+
+222
+00:21:32.817 --> 00:21:35.862
+The fifth result is about sustained load.
+
+223
+00:21:36.551 --> 00:21:40.306
+A twenty twenty-six study ran Qwen two point five,
+
+224
+00:21:40.306 --> 00:21:45.564
+one point five B at four bits on four devices, twenty times in a row.
+
+225
+00:21:46.214 --> 00:21:57.506
+The iPhone sixteen Pro lost roughly forty percent of its peak speed within three runs and settled near twenty-three point seven tokens per second.
+
+226
+00:21:58.144 --> 00:22:05.844
+The Galaxy S twenty-four Ultra dropped about fifteen percent and settled near ten tokens per second.
+
+227
+00:22:06.629 --> 00:22:13.589
+A laptop R.T.X. forty fifty sustained one hundred thirty-one point seven tokens per second,
+
+228
+00:22:13.589 --> 00:22:16.342
+but at thirty-four point one watts.
+
+229
+00:22:17.053 --> 00:22:23.848
+The lesson for your measurements is clear: report sustained speed, not only the first run.
+
+230
+00:22:25.033 --> 00:22:31.124
+This is checkpoint four. Please pause the video and open the checkpoint four form.
+
+231
+00:22:31.846 --> 00:22:36.885
+The questions ask you to compute a ridge point and a decode ceiling,
+
+232
+00:22:36.885 --> 00:22:39.553
+and to interpret a measured result.
+
+233
+00:22:40.233 --> 00:22:43.038
+Continue the video when you are done.

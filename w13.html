@@ -142,7 +142,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p1"><div class="wrap">
   <p class="when">13:05 – 13:20 · PART 1</p>
   <h2>Why efficiency matters, and how we measure it</h2>
-  <p class="sub">Video 11.7 min · then checkpoint 1</p>
+  <p class="sub">Video 12.3 min · then checkpoint 1</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid1"></div>
@@ -161,7 +161,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p2"><div class="wrap">
   <p class="when">13:20 – 13:50 · PART 2</p>
   <h2>Quantization: storing each number with fewer bits</h2>
-  <p class="sub">Video 26.3 min · the video stops at a pause-and-try slide</p>
+  <p class="sub">Video 27.9 min · the video stops at a pause-and-try slide</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid2"></div>
@@ -183,7 +183,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p3"><div class="wrap">
   <p class="when">13:50 – 13:56 · PART 3</p>
   <h2>Quantization in one page</h2>
-  <p class="sub">Video 2.7 min · then checkpoint 2</p>
+  <p class="sub">Video 2.8 min · then checkpoint 2</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid3"></div>
@@ -200,7 +200,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p4"><div class="wrap">
   <p class="when">14:04 – 14:17 (after the break) · PART 4</p>
   <h2>The KV cache</h2>
-  <p class="sub">Video 9.2 min · the video stops at a pause-and-try slide</p>
+  <p class="sub">Video 9.8 min · the video stops at a pause-and-try slide</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid4"></div>
@@ -221,7 +221,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p5"><div class="wrap">
   <p class="when">14:17 – 14:29 · PART 5</p>
   <h2>Distillation and small models</h2>
-  <p class="sub">Video 8.9 min · then checkpoint 3</p>
+  <p class="sub">Video 9.6 min · then checkpoint 3</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid5"></div>
@@ -240,7 +240,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p6"><div class="wrap">
   <p class="when">14:29 – 14:54 · PART 6</p>
   <h2>Hardware and deployment</h2>
-  <p class="sub">Video 21.1 min · then checkpoint 4</p>
+  <p class="sub">Video 22.8 min · then checkpoint 4</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid6"></div>
@@ -261,7 +261,7 @@ footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
 <section id="p7"><div class="wrap">
   <p class="when">14:54 – 15:03 · PART 7</p>
   <h2>Close and after-video form</h2>
-  <p class="sub">Video 3.4 min · then the after-video form</p>
+  <p class="sub">Video 3.5 min · then the after-video form</p>
   <div class="card">
     <h3>What we cover</h3>
     <div class="linkrow" data-slot="vid7"></div>
@@ -374,8 +374,8 @@ var LINKS = {
 var LABEL = {
   cp1: "Open checkpoint 1", cp2: "Open checkpoint 2", cp3: "Open checkpoint 3", cp4: "Open checkpoint 4",
   post: "Open the after-video form",
-  vid1: "Part 1 \u00b7 11.7 min", vid2: "Part 2 \u00b7 26.3 min", vid3: "Part 3 \u00b7 2.7 min",
-  vid4: "Part 4 \u00b7 9.2 min", vid5: "Part 5 \u00b7 8.9 min", vid6: "Part 6 \u00b7 21.1 min", vid7: "Part 7 \u00b7 3.4 min"
+  vid1: "Part 1 \u00b7 12.3 min", vid2: "Part 2 \u00b7 27.9 min", vid3: "Part 3 \u00b7 2.8 min",
+  vid4: "Part 4 \u00b7 9.8 min", vid5: "Part 5 \u00b7 9.6 min", vid6: "Part 6 \u00b7 22.8 min", vid7: "Part 7 \u00b7 3.5 min"
 };
 (function(){
   "use strict";
@@ -384,7 +384,18 @@ var LABEL = {
     var u = (LINKS[k] || "").trim();
     if (/^FORM_[A-Z0-9]+_URL$/.test(u)) u = "";
     box.textContent = "";
-    if (u) {
+    if (u && k.indexOf("vid") === 0) {
+      var v = document.createElement("video");
+      v.controls = true; v.preload = "metadata"; v.src = u;
+      v.style.width = "100%"; v.style.maxWidth = "960px"; v.style.display = "block"; v.style.margin = "6px 0";
+      var tr = document.createElement("track");
+      tr.kind = "subtitles"; tr.srclang = "en"; tr.label = "English"; tr["default"] = true;
+      tr.src = u.replace(/\.mp4$/, ".vtt");
+      v.appendChild(tr);
+      var cap = document.createElement("div"); cap.className = "notyet"; cap.style.fontStyle = "normal";
+      cap.textContent = LABEL[k] || "";
+      box.appendChild(cap); box.appendChild(v);
+    } else if (u) {
       var a = document.createElement("a");
       a.className = "btn" + (k.indexOf("vid") === 0 ? "" : " go");
       a.href = u; a.target = "_blank"; a.rel = "noopener";

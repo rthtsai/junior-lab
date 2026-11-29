@@ -1,0 +1,521 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:06.360
+Welcome to week thirteen. Today's topic is efficiency and on-device inference.
+
+2
+00:00:07.125 --> 00:00:11.829
+In other words, how do we make a large language model cheaper,
+
+3
+00:00:11.829 --> 00:00:16.078
+faster, and small enough to run on a laptop or a phone?
+
+4
+00:00:16.981 --> 00:00:19.961
+This week prepares you for week fifteen,
+
+5
+00:00:19.961 --> 00:00:25.101
+where you will run a real model on a device and measure it yourself.
+
+6
+00:00:25.793 --> 00:00:29.528
+So today we build the ideas and do the arithmetic,
+
+7
+00:00:29.528 --> 00:00:35.130
+and in week fifteen you will check that arithmetic with real measurements.
+
+8
+00:00:36.349 --> 00:00:43.164
+The video has seven parts. Part one explains why efficiency matters and how we measure it.
+
+9
+00:00:43.895 --> 00:00:48.188
+Part two is the longest one, and it is about quantization,
+
+10
+00:00:48.188 --> 00:00:51.815
+which means storing each number with fewer bits.
+
+11
+00:00:52.484 --> 00:00:55.819
+Part three is a short summary of quantization.
+
+12
+00:00:56.494 --> 00:01:03.197
+Part four is about the K.V. cache, the memory that grows as the conversation gets longer.
+
+13
+00:01:03.880 --> 00:01:10.380
+Part five covers distillation, pruning, speculative decoding, and recent small models.
+
+14
+00:01:11.085 --> 00:01:15.972
+Part six is about hardware, and it explains why memory bandwidth,
+
+15
+00:01:15.972 --> 00:01:19.505
+not raw compute, usually sets the speed limit.
+
+16
+00:01:20.191 --> 00:01:25.903
+Part seven connects everything to the week fifteen lab and the final project.
+
+17
+00:01:26.563 --> 00:01:32.340
+There are four checkpoints and two pause-and-try discussions along the way.
+
+18
+00:01:33.535 --> 00:01:37.811
+Let us start with part one: why efficiency matters at all.
+
+19
+00:01:38.963 --> 00:01:45.866
+First, the setup. The task is to run a useful language model within a fixed budget of memory,
+
+20
+00:01:45.866 --> 00:01:47.128
+time, and money.
+
+21
+00:01:47.873 --> 00:01:54.616
+This matters because, in practice, these limits decide whether a product can ship at all.
+
+22
+00:01:55.290 --> 00:01:59.637
+A model that is accurate but takes ten seconds per answer,
+
+23
+00:01:59.637 --> 00:02:03.535
+or needs a server you cannot afford, is not useful.
+
+24
+00:02:04.311 --> 00:02:10.302
+You need two things from earlier weeks: the Transformer block from week three,
+
+25
+00:02:10.302 --> 00:02:13.682
+and token-by-token decoding from week five.
+
+26
+00:02:14.386 --> 00:02:15.879
+By the end of today,
+
+27
+00:02:15.879 --> 00:02:22.524
+you can estimate by hand how much memory a model needs and how fast it can possibly run.
+
+28
+00:02:23.749 --> 00:02:29.562
+There are four reasons to care about efficiency. The first is cost per token.
+
+29
+00:02:30.198 --> 00:02:32.911
+Every generated token needs compute,
+
+30
+00:02:32.911 --> 00:02:38.791
+and a service may generate billions of tokens per day. The second is latency.
+
+31
+00:02:39.473 --> 00:02:43.396
+Users notice the wait before the first word appears,
+
+32
+00:02:43.396 --> 00:02:48.074
+and they notice slow typing after that. The third is privacy.
+
+33
+00:02:48.764 --> 00:02:51.165
+If the model runs on the device,
+
+34
+00:02:51.165 --> 00:02:57.993
+the medical note or the private message never leaves the phone. The fourth is offline use.
+
+35
+00:02:58.631 --> 00:03:04.184
+A model on a laptop still works on a plane or in a place with no network.
+
+36
+00:03:04.826 --> 00:03:10.010
+The last two reasons are why on-device inference is growing so fast.
+
+37
+00:03:11.247 --> 00:03:18.068
+Let us look more closely at what running on the device buys you. The first gain is privacy.
+
+38
+00:03:18.750 --> 00:03:21.097
+A doctor's note, a legal draft,
+
+39
+00:03:21.097 --> 00:03:29.578
+or a personal message is processed where it was written and is never sent to a server. The second gain is cost.
+
+40
+00:03:30.285 --> 00:03:32.685
+Once the model is on the device,
+
+41
+00:03:32.685 --> 00:03:39.582
+each extra token costs nothing but a little battery. The third gain is predictable latency.
+
+42
+00:03:40.290 --> 00:03:42.631
+There is no network round trip,
+
+43
+00:03:42.631 --> 00:03:48.447
+and there is no queue of other users on a busy server. But there is a price.
+
+44
+00:03:49.109 --> 00:03:56.812
+The device has a small memory, low bandwidth compared with a server, limited cooling, and a battery.
+
+45
+00:03:57.515 --> 00:04:03.288
+Most of today's techniques are about paying this price as cheaply as possible.
+
+46
+00:04:04.517 --> 00:04:07.311
+Let us make cost per token concrete.
+
+47
+00:04:07.966 --> 00:04:11.617
+Suppose a G.P.U. rents for two dollars per hour.
+
+48
+00:04:12.253 --> 00:04:15.171
+This is an assumption, not a price quote.
+
+49
+00:04:15.900 --> 00:04:23.474
+If one user gets fifty tokens per second, the G.P.U. produces fifty times three thousand six hundred,
+
+50
+00:04:23.474 --> 00:04:27.523
+which is one hundred eighty thousand tokens per hour.
+
+51
+00:04:28.267 --> 00:04:35.999
+Two dollars divided by zero point one eight million tokens is about eleven dollars per million tokens.
+
+52
+00:04:36.740 --> 00:04:39.744
+Now suppose we serve many users at once,
+
+53
+00:04:39.744 --> 00:04:45.000
+and the same G.P.U. produces five hundred tokens per second in total.
+
+54
+00:04:45.752 --> 00:04:51.549
+The cost drops to about one dollar ten per million tokens, ten times cheaper.
+
+55
+00:04:52.223 --> 00:04:58.806
+So the same hardware can be cheap or expensive, depending on how efficiently we use it.
+
+56
+00:05:00.002 --> 00:05:02.972
+The next idea is called the memory wall.
+
+57
+00:05:03.660 --> 00:05:05.998
+Over many hardware generations,
+
+58
+00:05:05.998 --> 00:05:12.710
+the speed of arithmetic has grown much faster than the speed of moving data from memory.
+
+59
+00:05:13.357 --> 00:05:20.138
+So multiplying numbers is cheap, but bringing those numbers from memory to the chip is slow.
+
+60
+00:05:20.754 --> 00:05:27.973
+This means the size of a model in bytes decides two things: where it fits, and how fast it runs.
+
+61
+00:05:28.694 --> 00:05:33.142
+Almost every technique today is a way to move fewer bytes.
+
+62
+00:05:33.808 --> 00:05:39.642
+Keep this sentence in mind, because we will turn it into a formula in part six.
+
+63
+00:05:40.828 --> 00:05:44.432
+Here is a worked example. Llama three point one,
+
+64
+00:05:44.432 --> 00:05:49.013
+eight B has about eight point zero three billion parameters.
+
+65
+00:05:49.755 --> 00:05:57.447
+In F.P. thirty-two, each parameter takes four bytes, so the weights take about thirty-two gigabytes.
+
+66
+00:05:58.061 --> 00:06:05.756
+In F.P. sixteen or B.F. sixteen, each parameter takes two bytes, so we need about sixteen gigabytes.
+
+67
+00:06:06.461 --> 00:06:10.960
+In int eight, one byte each, we need about eight gigabytes.
+
+68
+00:06:11.701 --> 00:06:16.204
+In int four, half a byte each, we need about four gigabytes.
+
+69
+00:06:16.871 --> 00:06:26.320
+A laptop with sixteen gigabytes of memory cannot hold the F.P. sixteen model together with the operating system and your apps.
+
+70
+00:06:26.969 --> 00:06:30.297
+But it can hold the int four version easily.
+
+71
+00:06:30.975 --> 00:06:34.307
+That is the first reason quantization matters.
+
+72
+00:06:35.460 --> 00:06:38.410
+Here is a rough table of what fits where.
+
+73
+00:06:39.143 --> 00:06:43.684
+The memory sizes are typical values, not exact specifications.
+
+74
+00:06:44.404 --> 00:06:48.701
+A phone usually has eight to sixteen gigabytes of memory,
+
+75
+00:06:48.701 --> 00:06:52.772
+shared with the operating system and every other app.
+
+76
+00:06:53.420 --> 00:07:00.875
+An eight B model in F.P. sixteen does not fit on a phone at all, and even at int four it is tight.
+
+77
+00:07:01.575 --> 00:07:05.110
+A three B model at int four, with group scales,
+
+78
+00:07:05.110 --> 00:07:09.697
+takes about one point eight gigabytes, and fits comfortably.
+
+79
+00:07:10.386 --> 00:07:16.515
+A laptop with sixteen to thirty-two gigabytes can run the int four eight B model,
+
+80
+00:07:16.515 --> 00:07:19.467
+but the F.P. sixteen version is tight.
+
+81
+00:07:20.160 --> 00:07:24.567
+So the first question for any on-device project is simple:
+
+82
+00:07:24.567 --> 00:07:30.418
+how many bytes does the model take, and how many bytes does the device have?
+
+83
+00:07:31.741 --> 00:07:38.814
+Inference has two phases, and they behave very differently. The first phase is called prefill.
+
+84
+00:07:39.475 --> 00:07:44.713
+The model reads the whole prompt in one pass, all tokens in parallel.
+
+85
+00:07:45.401 --> 00:07:50.464
+During prefill, each weight is read once and used for many tokens,
+
+86
+00:07:50.464 --> 00:07:58.136
+so the chip is busy with arithmetic. We call this compute-bound. The second phase is called decode.
+
+87
+00:07:58.766 --> 00:08:03.086
+The model generates one new token, appends it, and repeats.
+
+88
+00:08:03.827 --> 00:08:10.650
+During decode, the model must read every weight from memory just to produce a single token.
+
+89
+00:08:11.347 --> 00:08:16.564
+So decode is limited by memory bandwidth. We call this bandwidth-bound.
+
+90
+00:08:17.298 --> 00:08:21.800
+This difference explains most of what we will see in part six.
+
+91
+00:08:23.056 --> 00:08:30.312
+Let us count. A request has a prompt of one thousand tokens and an answer of two hundred tokens.
+
+92
+00:08:30.984 --> 00:08:36.453
+Prefill handles all one thousand prompt tokens in a single forward pass.
+
+93
+00:08:37.134 --> 00:08:42.069
+Decode needs two hundred forward passes, one per generated token.
+
+94
+00:08:42.731 --> 00:08:49.455
+If the model weighs four gigabytes, decode reads those four gigabytes two hundred times,
+
+95
+00:08:49.455 --> 00:08:55.644
+which is eight hundred gigabytes of memory traffic. This is surprising at first.
+
+96
+00:08:56.409 --> 00:09:02.623
+The long prompt is processed quickly, while the short answer takes most of the time.
+
+97
+00:09:03.838 --> 00:09:07.579
+In week fifteen, you will measure three numbers.
+
+98
+00:09:08.276 --> 00:09:11.708
+The first is T.T.F.T., the time to first token.
+
+99
+00:09:12.356 --> 00:09:17.545
+It is mostly the prefill time, and it is what users feel as waiting.
+
+100
+00:09:18.283 --> 00:09:21.624
+The second is tokens per second during decode.
+
+101
+00:09:22.303 --> 00:09:27.304
+Its inverse is the time per output token, often written T.P.O.T.
+
+102
+00:09:28.090 --> 00:09:33.245
+The third is peak memory, which includes the weights, the K.V. cache,
+
+103
+00:09:33.245 --> 00:09:37.728
+and temporary activations. Always report all three numbers.
+
+104
+00:09:38.463 --> 00:09:43.424
+A system can have fast decoding but a terrible first-token delay,
+
+105
+00:09:43.424 --> 00:09:46.325
+and one number alone would hide that.
+
+106
+00:09:47.449 --> 00:09:51.898
+Two more words you will hear often are latency and throughput.
+
+107
+00:09:52.525 --> 00:09:55.216
+Latency is how long one user waits.
+
+108
+00:09:55.951 --> 00:10:02.325
+Throughput is how many tokens per second the system produces for all users together.
+
+109
+00:10:03.014 --> 00:10:07.001
+A server can raise throughput by batching many users,
+
+110
+00:10:07.001 --> 00:10:12.492
+but then each new request may wait in a queue, so latency can get worse.
+
+111
+00:10:13.243 --> 00:10:18.246
+On a device, there is usually one user, so latency is what counts,
+
+112
+00:10:18.246 --> 00:10:22.945
+and throughput is almost the same thing as that user's speed.
+
+113
+00:10:24.114 --> 00:10:30.527
+Here is a worked example. Suppose the time to first token is zero point four seconds.
+
+114
+00:10:31.210 --> 00:10:38.558
+Decode runs at twenty-five tokens per second, so each token takes zero point zero four seconds.
+
+115
+00:10:39.197 --> 00:10:46.065
+Two hundred output tokens take two hundred times zero point zero four, which is eight seconds.
+
+116
+00:10:46.737 --> 00:10:50.768
+The total response time is zero point four plus eight,
+
+117
+00:10:50.768 --> 00:10:55.619
+which is eight point four seconds. Now compare two improvements.
+
+118
+00:10:56.349 --> 00:11:01.139
+Halving the first-token time saves only zero point two seconds.
+
+119
+00:11:01.857 --> 00:11:08.662
+Doubling the decode speed saves four seconds. For long answers, decode speed dominates.
+
+120
+00:11:09.422 --> 00:11:16.996
+But for a short answer, such as a yes or no classification, the first-token time dominates instead.
+
+121
+00:11:18.191 --> 00:11:21.168
+Let us see the metrics succeed and fail.
+
+122
+00:11:21.844 --> 00:11:28.468
+For a chat assistant with long answers, tokens per second predicts the waiting time well.
+
+123
+00:11:29.173 --> 00:11:36.434
+But for summarizing a long document into one sentence, the prompt is huge and the answer is tiny,
+
+124
+00:11:36.434 --> 00:11:41.674
+so the first-token time dominates. And peak memory can fail silently.
+
+125
+00:11:42.359 --> 00:11:48.160
+A model that runs fine on short inputs can run out of memory on a long input,
+
+126
+00:11:48.160 --> 00:11:52.078
+because the K.V. cache grows. The lesson is simple.
+
+127
+00:11:52.785 --> 00:11:57.290
+Measure on your real workload, not on a convenient toy prompt.
+
+128
+00:11:58.497 --> 00:12:04.867
+This is checkpoint one. Please pause the video now and open the checkpoint one form.
+
+129
+00:12:05.508 --> 00:12:12.468
+There are four short questions about memory size, prefill and decode, and the three metrics.
+
+130
+00:12:13.232 --> 00:12:16.036
+Continue the video when you are done.

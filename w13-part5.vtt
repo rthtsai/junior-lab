@@ -1,0 +1,425 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:04.927
+Part five is about making the model itself smaller or faster,
+
+2
+00:00:04.927 --> 00:00:08.935
+with distillation, pruning, and speculative decoding.
+
+3
+00:00:10.152 --> 00:00:17.095
+First, the setup. The task is to keep most of the skill of a big model inside a much smaller one.
+
+4
+00:00:17.756 --> 00:00:25.270
+This matters because a model with one to three billion parameters fits on almost any modern phone.
+
+5
+00:00:25.895 --> 00:00:30.692
+What you need first is softmax and cross-entropy from week two.
+
+6
+00:00:31.327 --> 00:00:33.168
+By the end of this part,
+
+7
+00:00:33.168 --> 00:00:40.688
+you can compute soft targets with a temperature and estimate the speedup of speculative decoding.
+
+8
+00:00:41.837 --> 00:00:47.616
+In knowledge distillation, a big teacher model trains a small student model.
+
+9
+00:00:48.367 --> 00:00:51.983
+Instead of learning only from the correct label,
+
+10
+00:00:51.983 --> 00:01:00.795
+the student learns to match the teacher's full probability distribution. These soft targets carry extra information.
+
+11
+00:01:01.477 --> 00:01:07.561
+They tell the student which wrong answers are almost right, and which are far off.
+
+12
+00:01:08.242 --> 00:01:12.651
+We usually soften both distributions with a temperature T,
+
+13
+00:01:12.651 --> 00:01:18.429
+and we multiply the loss by T squared to keep the gradients at a good size.
+
+14
+00:01:19.607 --> 00:01:26.225
+Let us compute it. The teacher gives logits four, two, and one for cat, dog, and car.
+
+15
+00:01:26.878 --> 00:01:31.771
+At temperature one, the softmax gives zero point eight four four,
+
+16
+00:01:31.771 --> 00:01:35.911
+zero point one one four, and zero point zero four two.
+
+17
+00:01:36.689 --> 00:01:42.592
+Almost all the mass is on cat, so the student learns little more than the label.
+
+18
+00:01:43.249 --> 00:01:47.325
+At temperature four, we divide the logits by four first.
+
+19
+00:01:48.049 --> 00:01:55.582
+The softmax gives zero point four eight one, zero point two nine two, and zero point two two seven.
+
+20
+00:01:56.225 --> 00:02:01.612
+Now the student can clearly see that dog is a closer mistake than car.
+
+21
+00:02:02.363 --> 00:02:07.326
+But a temperature that is too high makes everything nearly uniform,
+
+22
+00:02:07.326 --> 00:02:10.289
+and the useful signal disappears again.
+
+23
+00:02:11.487 --> 00:02:14.388
+Here is the distillation loss by hand.
+
+24
+00:02:15.034 --> 00:02:18.195
+The teacher logits are four, two, and one.
+
+25
+00:02:18.910 --> 00:02:23.912
+The student logits are two, two, and one. The temperature is four.
+
+26
+00:02:24.597 --> 00:02:29.740
+The teacher's softened probabilities are zero point four eight one,
+
+27
+00:02:29.740 --> 00:02:33.962
+zero point two nine two, and zero point two two seven.
+
+28
+00:02:34.731 --> 00:02:39.362
+The student's softened probabilities are zero point three six,
+
+29
+00:02:39.362 --> 00:02:42.947
+zero point three six, and zero point two eight.
+
+30
+00:02:43.616 --> 00:02:49.956
+The K.L. divergence from teacher to student is about zero point zero three zero seven.
+
+31
+00:02:50.650 --> 00:02:57.782
+Multiplied by T squared, which is sixteen, the distillation loss is about zero point four nine.
+
+32
+00:02:58.540 --> 00:03:03.887
+The gradient of this loss pushes the student to raise cat and lower dog,
+
+33
+00:03:03.887 --> 00:03:06.487
+which moves it toward the teacher.
+
+34
+00:03:07.688 --> 00:03:14.461
+For language models, a simpler version is common. It is called sequence-level distillation.
+
+35
+00:03:15.194 --> 00:03:19.094
+The teacher generates full answers for many prompts,
+
+36
+00:03:19.094 --> 00:03:25.244
+and the student is fine-tuned on those answers with ordinary next-token training.
+
+37
+00:03:25.886 --> 00:03:29.232
+This needs no access to the teacher's logits,
+
+38
+00:03:29.232 --> 00:03:34.438
+so it works even when the teacher is only available through an A.P.I.
+
+39
+00:03:35.145 --> 00:03:40.026
+The risk is that the student also copies the teacher's mistakes,
+
+40
+00:03:40.026 --> 00:03:44.145
+so the generated data should be checked and filtered.
+
+41
+00:03:45.331 --> 00:03:50.702
+Distillation also has clear failure cases. If the student is too small,
+
+42
+00:03:50.702 --> 00:03:55.847
+it simply cannot hold the skill, no matter how good the teacher is.
+
+43
+00:03:56.609 --> 00:04:00.790
+If the teacher's data cover only a narrow set of topics,
+
+44
+00:04:00.790 --> 00:04:04.448
+the student does well there and fails elsewhere.
+
+45
+00:04:05.166 --> 00:04:10.139
+And a student can learn the teacher's style without its reasoning,
+
+46
+00:04:10.139 --> 00:04:13.907
+producing answers that sound right but are wrong.
+
+47
+00:04:14.675 --> 00:04:17.714
+So always test the student on new inputs,
+
+48
+00:04:17.714 --> 00:04:22.384
+not on the prompts that were used to create the training data.
+
+49
+00:04:23.568 --> 00:04:27.099
+Pruning removes weights instead of shrinking them.
+
+50
+00:04:27.830 --> 00:04:31.971
+Unstructured pruning sets individual weights to zero.
+
+51
+00:04:32.657 --> 00:04:38.860
+It can remove many weights, but scattered zeros are hard for hardware to speed up.
+
+52
+00:04:39.504 --> 00:04:43.926
+Structured pruning removes whole attention heads, channels,
+
+53
+00:04:43.926 --> 00:04:48.349
+or layers, so the model really becomes smaller and faster.
+
+54
+00:04:49.058 --> 00:04:55.718
+A middle ground is two-four sparsity: in every group of four weights, two must be zero.
+
+55
+00:04:56.388 --> 00:04:58.682
+That is fifty percent sparsity,
+
+56
+00:04:58.682 --> 00:05:04.306
+and some G.P.U.s accelerate it directly. Pruning fails when pushed too far.
+
+57
+00:05:04.996 --> 00:05:09.437
+Quality often stays flat for a while and then drops sharply,
+
+58
+00:05:09.437 --> 00:05:12.694
+so a short retraining step usually follows.
+
+59
+00:05:13.911 --> 00:05:18.468
+Let us prune one group of four weights with two-four sparsity.
+
+60
+00:05:19.241 --> 00:05:23.779
+The weights are zero point nine, minus zero point zero five,
+
+61
+00:05:23.779 --> 00:05:27.485
+zero point zero two, and minus zero point seven.
+
+62
+00:05:28.179 --> 00:05:30.798
+We keep the two largest magnitudes,
+
+63
+00:05:30.798 --> 00:05:36.410
+zero point nine and minus zero point seven, and set the other two to zero.
+
+64
+00:05:37.174 --> 00:05:43.800
+The removed magnitude is only zero point zero seven, so this group loses almost nothing.
+
+65
+00:05:44.527 --> 00:05:49.630
+Now take a group where all four weights are large: zero point eight,
+
+66
+00:05:49.630 --> 00:05:54.208
+minus zero point seven, zero point six, and zero point five.
+
+67
+00:05:54.872 --> 00:05:57.921
+Two-four sparsity still forces two zeros,
+
+68
+00:05:57.921 --> 00:06:02.681
+so we lose one point one in total. This is where pruning hurts.
+
+69
+00:06:03.949 --> 00:06:08.716
+Speculative decoding speeds up decode without changing the output.
+
+70
+00:06:09.344 --> 00:06:13.509
+A small draft model quickly guesses the next k tokens.
+
+71
+00:06:14.281 --> 00:06:19.280
+Then the big model checks all k guesses in a single forward pass.
+
+72
+00:06:19.928 --> 00:06:23.261
+This works like prefill, so it is efficient.
+
+73
+00:06:23.942 --> 00:06:29.255
+We keep the guesses up to the first one the big model disagrees with,
+
+74
+00:06:29.255 --> 00:06:32.566
+and the big model supplies one more token.
+
+75
+00:06:33.236 --> 00:06:35.802
+With the standard acceptance rule,
+
+76
+00:06:35.802 --> 00:06:43.952
+the output follows exactly the same distribution as the big model alone. It is exact, not an approximation.
+
+77
+00:06:45.137 --> 00:06:51.328
+If each guess is accepted with probability alpha, and the draft proposes k tokens,
+
+78
+00:06:51.693 --> 00:06:58.648
+the expected number of tokens per big-model pass is one minus alpha to the power k plus one,
+
+79
+00:06:58.648 --> 00:07:00.765
+divided by one minus alpha.
+
+80
+00:07:01.458 --> 00:07:05.058
+With alpha zero point eight and k equal to four,
+
+81
+00:07:05.058 --> 00:07:10.384
+we get three point three six tokens per pass. That is a large speedup.
+
+82
+00:07:11.042 --> 00:07:15.626
+With alpha zero point five, we get one point nine four tokens.
+
+83
+00:07:16.297 --> 00:07:21.959
+With alpha zero point two, we get only one point two five tokens per pass.
+
+84
+00:07:22.606 --> 00:07:23.971
+In that last case,
+
+85
+00:07:23.971 --> 00:07:31.023
+the time spent running the draft model can make the whole system slower than plain decoding.
+
+86
+00:07:31.699 --> 00:07:37.757
+So speculative decoding succeeds when the draft agrees with the big model often,
+
+87
+00:07:37.757 --> 00:07:42.831
+such as on code or predictable text, and fails when they disagree.
+
+88
+00:07:43.952 --> 00:07:46.499
+Let us look at recent small models.
+
+89
+00:07:47.178 --> 00:07:57.945
+BitNet b one point five eight two B four T is a two billion parameter model trained from scratch on four trillion tokens with ternary weights.
+
+90
+00:07:58.604 --> 00:08:03.848
+Its report lists a non-embedding memory of zero point four gigabytes,
+
+91
+00:08:03.848 --> 00:08:08.561
+compared with two gigabytes for Llama three point two, one B.
+
+92
+00:08:09.278 --> 00:08:14.901
+On a laptop C.P.U., it reports twenty-nine milliseconds per output token,
+
+93
+00:08:14.901 --> 00:08:20.525
+compared with forty-eight milliseconds for Llama three point two, one B.
+
+94
+00:08:21.255 --> 00:08:22.392
+More generally,
+
+95
+00:08:22.392 --> 00:08:29.820
+many open models in the one to four billion range are now trained with help from larger teachers.
+
+96
+00:08:30.488 --> 00:08:34.980
+These are exactly the models you will run in week fifteen.
+
+97
+00:08:36.192 --> 00:08:42.683
+So which tool solves which problem? If the weights are too many bytes, quantize first.
+
+98
+00:08:43.358 --> 00:08:46.330
+It is cheap and usually the largest win.
+
+99
+00:08:47.030 --> 00:08:52.111
+If the cache is too large, use a model with grouped-query attention,
+
+100
+00:08:52.111 --> 00:08:54.875
+quantize the cache, or evict tokens.
+
+101
+00:08:55.552 --> 00:09:02.368
+If decode is still too slow, try speculative decoding, provided a good draft model exists.
+
+102
+00:09:03.048 --> 00:09:07.988
+If you need a model that is many times smaller, distill or prune,
+
+103
+00:09:07.988 --> 00:09:12.699
+which costs training time but changes the size fundamentally.
+
+104
+00:09:13.900 --> 00:09:20.283
+This is checkpoint three. Please pause the video and open the checkpoint three form.
+
+105
+00:09:20.957 --> 00:09:26.657
+The questions cover the K.V. cache, distillation, and speculative decoding.
+
+106
+00:09:27.332 --> 00:09:30.137
+Continue the video when you are done.
