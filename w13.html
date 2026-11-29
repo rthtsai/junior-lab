@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Week 13 — Efficiency and On-Device Inference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap">
+<style>
+/* Links are set in the script at the bottom of the page.
+   A value left as a placeholder shows as "not open yet". */
+:root{
+  --bg:#FBFBFD; --surface:#FFFFFF; --ink:#1C2033; --muted:#6A7186; --line:#D8DBEA;
+  --deep:#232B63; --amber:#B8801F; --amber-soft:#FDF3E2; --teal:#2E8B7F;
+  --shadow:0 1px 2px rgba(28,32,51,.05), 0 6px 20px rgba(28,32,51,.05);
+  --display:"Source Serif 4",Cambria,Georgia,serif;
+  --body:"Source Sans 3",Calibri,system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11141F; --surface:#1A1F30; --ink:#ECEEF6; --muted:#9AA2BC; --line:#2C3348;
+  --deep:#A6B1E8; --amber:#E8A33D; --amber-soft:#2A2314; --teal:#5FBFAF;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.3); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#11141F; --surface:#1A1F30; --ink:#ECEEF6; --muted:#9AA2BC; --line:#2C3348;
+  --deep:#A6B1E8; --amber:#E8A33D; --amber-soft:#2A2314; --teal:#5FBFAF;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.3); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);
+  font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+img{max-width:100%}
+[hidden]{display:none!important}
+.wrap{max-width:780px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.topbar{border-bottom:1px solid var(--line);background:var(--surface)}
+.topbar .wrap{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding-block:11px}
+.topbar b{font-family:var(--display);font-size:16px;color:var(--deep)}
+.topbar span{font-size:13px;color:var(--muted)}
+
+header.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+header.hero .wrap{padding-block:36px 30px}
+.kicker{font-size:12.5px;font-weight:700;letter-spacing:.14em;color:var(--amber);
+  text-transform:uppercase;margin:0 0 10px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(29px,5.6vw,44px);line-height:1.16;
+  margin:0 0 16px;text-wrap:balance;color:var(--deep)}
+.lede{font-size:18.5px;color:var(--muted);margin:0 0 22px;max-width:58ch}
+.bigidea{background:var(--deep);border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.bigidea p{margin:0;font-family:var(--display);font-size:clamp(18px,3vw,24px);font-weight:700;
+  line-height:1.35;color:#FFFFFF}
+:root[data-theme="dark"] .bigidea p{color:#0E1120}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bigidea p{color:#0E1120}}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.three div{border:2px solid var(--line);border-radius:12px;padding:13px 15px;background:var(--bg);min-width:0}
+.three b{display:block;font-size:12.5px;letter-spacing:.09em;margin-bottom:4px}
+.three p{margin:0;font-size:14.5px;color:var(--muted)}
+.c1{border-color:var(--deep)!important}.c1 b{color:var(--deep)}
+.c2{border-color:var(--amber)!important}.c2 b{color:var(--amber)}
+.c3{border-color:var(--teal)!important}.c3 b{color:var(--teal)}
+details.q{margin:0 0 12px}
+details.q summary{cursor:pointer;font-family:var(--display);font-weight:700;color:var(--deep);font-size:17px}
+.q p{margin:10px 0 0}.q ul{margin:8px 0 0}
+code{font-family:var(--mono);font-size:.92em}
+
+nav.anchors{border-bottom:1px solid var(--line);background:var(--surface)}
+nav.anchors .wrap{display:flex;flex-wrap:wrap;gap:8px;padding-block:13px}
+nav.anchors a{font-size:13.5px;text-decoration:none;color:var(--deep);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;background:var(--bg)}
+nav.anchors a:hover{border-color:var(--deep)}
+
+section .wrap{padding-block:34px}
+section{scroll-margin-top:12px}
+.when{font-family:var(--mono);font-size:12.5px;color:var(--amber);font-weight:700;
+  letter-spacing:.05em;margin:0 0 5px}
+h2{font-family:var(--display);font-size:clamp(22px,3.6vw,29px);margin:0 0 8px;color:var(--deep);
+  text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);padding:19px 21px;margin:0 0 14px}
+.card h3{margin:0 0 9px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--deep)}
+.card p:last-child{margin-bottom:0}
+ol,ul{margin:0;padding-left:21px}
+li{margin:0 0 8px}
+.pages{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--amber-soft);
+  color:var(--amber);border-radius:6px;padding:2px 8px;font-weight:700}
+.note{border-left:3px solid var(--amber);padding:4px 0 4px 13px;color:var(--muted);
+  font-size:15.5px;margin:14px 0 0}
+table{width:100%;border-collapse:collapse;margin:12px 0 0;font-size:15px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+td.n{font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.linkrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:15px}
+a.btn{font-family:var(--body);font-size:15px;font-weight:600;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:11px 16px;
+  text-decoration:none;display:inline-block}
+a.btn.go{background:var(--deep);border-color:var(--deep);color:var(--surface)}
+a.btn:hover{border-color:var(--amber)}
+a.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+span.notyet{font-size:15px;color:var(--muted);border:1px dashed var(--line);
+  border-radius:10px;padding:11px 16px;display:inline-block}
+footer{border-top:1px solid var(--line);background:var(--surface)}
+footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <b>NCU CSIE · Natural Language Processing</b>
+  <span>Week 13 · Tuesday 1 December 2026 · 13:00–15:50</span>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <p class="kicker">Efficiency and On-Device Inference</p>
+  <h1>How do you fit a language model on a laptop or a phone, and how fast will it run?</h1>
+  <p class="lede">Everything for today is on this page: the video parts, the checkpoint forms you answer in class,
+  the Mini Lab questions, and what comes after. Use the same address during class and afterwards.</p>
+  <div class="bigidea"><p>On a device, the limit is rarely arithmetic. It is how fast you can move bytes.</p></div>
+  <div class="three">
+    <div class="c1"><b>STORE</b><p>Use fewer bits per weight, so the model fits in memory.</p></div>
+    <div class="c2"><b>REMEMBER</b><p>Keep the KV cache small as the context grows.</p></div>
+    <div class="c3"><b>MOVE</b><p>Decode speed is memory bandwidth divided by the bytes read per token.</p></div>
+  </div>
+</div></header>
+<nav class="anchors"><div class="wrap">
+  <a href="#p1">Part 1</a>
+  <a href="#p2">Part 2</a>
+  <a href="#p3">Part 3</a>
+  <a href="#p4">Part 4</a>
+  <a href="#p5">Part 5</a>
+  <a href="#p6">Part 6</a>
+  <a href="#p7">Part 7</a>
+  <a href="#lab">Mini Lab</a>
+</div></nav>
+
+<section id="p1"><div class="wrap">
+  <p class="when">13:05 – 13:20 · PART 1</p>
+  <h2>Why efficiency matters, and how we measure it</h2>
+  <p class="sub">Video 11.7 min · then checkpoint 1</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid1"></div>
+    <ol>
+      <li>The four reasons: cost, latency, privacy and offline use.</li>
+      <li>The memory wall, and what an 8B model weighs in FP16, INT8 and INT4.</li>
+      <li>Prefill versus decode, and the three numbers we track: TTFT, tokens per second and peak memory.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Checkpoint 1 · Memory, TTFT and decode</h3>
+    <p>Four questions, three minutes, on your phone. Your result appears straight away.</p>
+    <div class="linkrow" data-slot="cp1"></div>
+  </div>
+</div></section>
+<section id="p2"><div class="wrap">
+  <p class="when">13:20 – 13:50 · PART 2</p>
+  <h2>Quantization: storing each number with fewer bits</h2>
+  <p class="sub">Video 26.3 min · the video stops at a pause-and-try slide</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid2"></div>
+    <ol>
+      <li>Number formats: FP32 down to INT4, FP4, MXFP4 and NVFP4.</li>
+      <li>Absmax and zero-point quantization, worked by hand with real numbers.</li>
+      <li>Why one outlier can ruin a tensor, and how per-channel and group-wise scales fix it.</li>
+      <li>GPTQ, AWQ, SmoothQuant and quantization-aware training.</li>
+      <li>GGUF k-quants and what they do to file size.</li>
+    </ol>
+  </div>
+</div></section>
+<section id="d1"><div class="wrap">
+  <div class="card">
+    <h3>Pause and try · quantize it yourself</h3>
+    <p>The video stops by itself. Work in pairs for three minutes on the question on the slide.</p>
+  </div>
+</div></section>
+<section id="p3"><div class="wrap">
+  <p class="when">13:50 – 13:56 · PART 3</p>
+  <h2>Quantization in one page</h2>
+  <p class="sub">Video 2.7 min · then checkpoint 2</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid3"></div>
+    <ol>
+      <li>A short summary of Part 2 before the checkpoint.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Checkpoint 2 · Quantization</h3>
+    <p>Four questions, three minutes. Your result appears straight away.</p>
+    <div class="linkrow" data-slot="cp2"></div>
+  </div>
+</div></section>
+<section id="p4"><div class="wrap">
+  <p class="when">14:04 – 14:17 (after the break) · PART 4</p>
+  <h2>The KV cache</h2>
+  <p class="sub">Video 9.2 min · the video stops at a pause-and-try slide</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid4"></div>
+    <ol>
+      <li>Why we cache keys and values, and the formula for its size.</li>
+      <li>Llama-3.1-8B by hand: bytes per token, 8K and 128K contexts, and batch size.</li>
+      <li>MHA, MQA, GQA and MLA compared.</li>
+      <li>PagedAttention, KV quantization and sliding windows, and where sliding windows fail.</li>
+    </ol>
+  </div>
+</div></section>
+<section id="d2"><div class="wrap">
+  <div class="card">
+    <h3>Pause and try · size a cache</h3>
+    <p>The video stops by itself. Work in pairs for three minutes on the question on the slide.</p>
+  </div>
+</div></section>
+<section id="p5"><div class="wrap">
+  <p class="when">14:17 – 14:29 · PART 5</p>
+  <h2>Distillation and small models</h2>
+  <p class="sub">Video 8.9 min · then checkpoint 3</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid5"></div>
+    <ol>
+      <li>Logit distillation and temperature; sequence-level distillation; pruning.</li>
+      <li>Speculative decoding: when it pays off and when it does not.</li>
+      <li>Recent small models.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Checkpoint 3 · KV cache, distillation and speculative decoding</h3>
+    <p>Four questions, three minutes. Your result appears straight away.</p>
+    <div class="linkrow" data-slot="cp3"></div>
+  </div>
+</div></section>
+<section id="p6"><div class="wrap">
+  <p class="when">14:29 – 14:54 · PART 6</p>
+  <h2>Hardware and deployment</h2>
+  <p class="sub">Video 21.1 min · then checkpoint 4</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid6"></div>
+    <ol>
+      <li>CPU, GPU and NPU, and the roofline model with its ridge point.</li>
+      <li>A decode speed ceiling from memory bandwidth and model size.</li>
+      <li>Prefill ceilings, and why measured speed falls short of them.</li>
+      <li>llama.cpp, ONNX Runtime with QNN, and MLX.</li>
+      <li>Recent results, and why sustained load on edge devices throttles.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Checkpoint 4 · Hardware and deployment</h3>
+    <p>Four questions, three minutes. Your result appears straight away.</p>
+    <div class="linkrow" data-slot="cp4"></div>
+  </div>
+</div></section>
+<section id="p7"><div class="wrap">
+  <p class="when">14:54 – 15:03 · PART 7</p>
+  <h2>Close and after-video form</h2>
+  <p class="sub">Video 3.4 min · then the after-video form</p>
+  <div class="card">
+    <h3>What we cover</h3>
+    <div class="linkrow" data-slot="vid7"></div>
+    <ol>
+      <li>The five numbers to take away.</li>
+      <li>What you will measure in Week 15: TTFT, tokens per second and peak memory.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>After the video</h3>
+    <p>A short form with three written questions, one of them a calculation. The last question is the one I read.</p>
+    <div class="linkrow" data-slot="post"></div>
+  </div>
+</div></section>
+<section id="lab"><div class="wrap">
+  <p class="when">15:03 – 15:48 · MINI LAB</p>
+  <h2>Efficiency by hand</h2>
+  <div class="card">
+    <p>Work in your group of three or four, 45 minutes. Questions 1 to 6 are calculations and are done in class.
+    Question 7 is three written sentences, handed in at the end. Use a calculator or Python, show every step on
+    your answer sheet, and write one answer sheet per group with all member names.</p>
+  </div>
+  <div class="card">
+    <h3>Conventions, formulas and model</h3>
+<p><b>Conventions.</b> 1 KiB = 1024 bytes, 1 GiB = 1024^3 bytes. For memory-bandwidth questions treat 1 GB as one billion bytes, and treat the 0.5 GiB cache in Question 5(b) as 0.5 GB. "Round" means round to the nearest integer, and ties do not occur in this lab.</p>
+<p><b>Formulas you will need</b></p>
+<ul>
+<li>Absmax (symmetric), signed b-bit: scale = max|x| / (2^(b-1) - 1); q = round(x / scale); x_hat = q x scale.</li>
+<li>Zero-point (asymmetric), unsigned b-bit: scale = (max - min) / (2^b - 1); zero_point = round(-min / scale); q = round(x / scale) + zero_point; x_hat = (q - zero_point) x scale.</li>
+<li>KV cache bytes = 2 x layers x kv_heads x head_dim x tokens x batch x bytes_per_element.</li>
+<li>Decode speed upper bound (tokens/s) = memory bandwidth / bytes read per token.</li>
+<li>Softmax with temperature: p_i = exp(z_i / T) / sum_j exp(z_j / T).</li>
+<li>Speculative decoding with draft length g and per-token acceptance probability a (tokens accepted independently): expected tokens produced per round = (1 - a^(g+1)) / (1 - a). If one draft-model step costs c times one target-model step, one round costs 1 + g x c target-step equivalents.</li>
+</ul>
+<p><b>Model used in Questions 3-5.</b> Llama-3.1-8B: 8 billion parameters, 32 layers, 32 query heads, 8 key/value heads (GQA), head dimension 128.</p>
+  </div>
+  <details class="card q" open>
+    <summary>Question 1. Absmax and zero-point quantization</summary>
+<p><b>(a)</b> Quantize this weight vector to signed INT8 (range -127 to 127) with absmax scaling:</p>
+<p>w = [0.415, -1.262, 0.047, 0.883, -0.318, 2.540]</p>
+<p>Give the scale, the six integers, the six dequantized values, and the largest absolute error. Check that the largest error is no more than scale / 2.</p>
+<p><b>(b)</b> These activation values are mostly positive:</p>
+<p>a = [-0.5, 0.0, 1.2, 2.9, 4.1, 7.1]</p>
+<p>Quantize them to unsigned UINT8 (0 to 255) using zero-point quantization. Give the scale, the zero-point, and the integer for each of the six values. Then compute the step size that signed INT8 absmax would use on the same vector (scale = 7.1 / 127). How many times finer is the zero-point step? Explain in one sentence why.</p>
+  </details>
+  <details class="card q" open>
+    <summary>Question 2. Per-tensor versus group-wise 4-bit</summary>
+<p>Eight weights (one outlier, 0.90) are quantized to signed INT4 with levels -7 to 7:</p>
+<p>g = [0.11, -0.20, 0.15, 0.05, 0.12, -0.08, 0.90, -0.14]</p>
+<p><b>(a)</b> <i>Per-tensor:</i> one absmax scale for all eight weights. Give the scale, the eight integers and the mean squared error (MSE) between g and the dequantized values.</p>
+<p><b>(b)</b> <i>Group-wise:</i> group size 4 (first four weights, last four weights), each group with its own absmax scale. Give the two scales, the eight integers and the MSE. How many times smaller is the MSE than in (a)? Which group improved, which did not, and why?</p>
+<p><b>(c)</b> Each scale is stored as a 16-bit number. For 4-bit weights, compute the effective bits per weight (including the scale) for group sizes 32 and 128.</p>
+  </details>
+  <details class="card q" open>
+    <summary>Question 3. KV cache memory budget</summary>
+<p>A laptop has 16 GiB of memory. The operating system and apps use 2 GiB. The 8B model's weights are stored in 4-bit and occupy 4 GiB. Everything else is available for the KV cache.</p>
+<p><b>(a)</b> How many bytes does one token of FP16 KV cache occupy? Give the answer in KiB.</p>
+<p><b>(b)</b> What is the largest total number of cached tokens (all sessions together)?</p>
+<p><b>(c)</b> If the assistant keeps 4 simultaneous sessions with equal context lengths, how many tokens can each session have?</p>
+<p><b>(d)</b> The cache is quantized to INT8 (ignore scale overhead). Redo (b) and (c).</p>
+  </details>
+  <details class="card q" open>
+    <summary>Question 4. How much does GQA save?</summary>
+<p><b>(a)</b> If the model used full multi-head attention (32 KV heads) instead of GQA (8 KV heads), how large would the FP16 cache be per token, and what is the ratio to the GQA cache?</p>
+<p><b>(b)</b> For a single 32,768-token session in FP16, give the cache size in GiB for MHA and for GQA.</p>
+<p><b>(c)</b> For comparison, suppose a latent-attention (MLA-style) variant of this model cached 576 FP16 values per layer per token (one compressed vector, no separate keys and values). Give its cache per token in KiB, its ratio to GQA, and the size for the 32,768-token session in GiB.</p>
+<p><b>(d)</b> If all 32 query heads shared a single KV head (MQA), what would the cache be per token?</p>
+  </details>
+  <details class="card q" open>
+    <summary>Question 5. How fast can it decode? Memory bandwidth versus compute</summary>
+<p><b>Assume</b> a laptop chip with 152 GB/s of memory bandwidth and an NPU rated at 80 TOPS (80 x 10^12 operations per second), which are close to the published figures for a Snapdragon X2 Elite class chip. Running one stream with the 8B model.</p>
+<p><b>(a)</b> Using tokens/s = bandwidth / bytes per token, find the upper bound when the 8 billion weights are stored in FP16, INT8, and INT4. (Ignore the KV cache and activations.)</p>
+<p><b>(b)</b> Now use INT4 weights (4 GB) and add the KV cache read for a 4,096-token context in FP16 with GQA (0.5 GB, from Question 3). What is the new upper bound?</p>
+<p><b>(c)</b> Roofline view: each weight takes part in 2 operations per token (one multiply, one add). With INT4 weights, how many operations are done per byte read? Compare with the ridge point of this chip (peak operations per second divided by bandwidth). What fraction of the NPU's peak does decode use?</p>
+<p><b>(d)</b> Prefill: producing one token costs about 2 x 8 x 10^9 operations. For a 1,000-token prompt, what is the best-case time to first token at 100% of 80 TOPS, and at 25% utilisation? Which phase does 25% utilisation sound more realistic for, and why does this chip's decode look so different?</p>
+  </details>
+  <details class="card q" open>
+    <summary>Question 6. Distillation and speculative decoding</summary>
+<p><b>(a)</b> A teacher gives logits z = [4, 2, 0] for three classes. Compute the softmax probabilities at T = 1 and T = 2 (three decimals). What happens to the ratio between class 2 and class 3, and why does that matter for a student?</p>
+<p><b>(b)</b> Speculative decoding with draft length g = 4, acceptance probability a = 0.8 per token, and draft cost c = 0.1. Compute the expected tokens per round, the cost per round, and the speed-up versus ordinary decoding (speed-up = tokens per round / cost per round).</p>
+<p><b>(c)</b> The draft is badly matched to the domain and a falls to 0.6 (g and c unchanged). Compute the speed-up.</p>
+<p><b>(d)</b> Back at a = 0.8, c = 0.1, a teammate proposes doubling the draft length to g = 8. Compute the speed-up and explain the result in one sentence.</p>
+  </details>
+  <details class="card q" open>
+    <summary>Question 7. Design task (group, three sentences)</summary>
+<p>Choose one realistic deployment from your own course project or a project you would like to build (a device, a model size, and a use case). In exactly <b>three sentences</b> write: (1) which resource would limit you first, and which numbers from this lab you would use to check it; (2) which two techniques from Parts 2-5 you would apply, in what order; (3) what quality test you would run to make sure compression did not break your use case.</p>
+  </details>
+</div></section>
+
+<footer><div class="wrap">
+  Tzong-Han Tsai · Department of Computer Science and Information Engineering, National Central University.<br>
+  This page carries course material only — no names, answers or marks.
+</div></footer>
+
+<script>
+var LINKS = {
+  cp1: "https://docs.google.com/forms/d/e/1FAIpQLSeF9urjZM2VWvDajFwtablizfRYr6Y29Yb30yCh_7Z0LSf8ew/viewform",
+  cp2: "https://docs.google.com/forms/d/e/1FAIpQLSc7LCzY7LCVeKURL0BlyreZfNXN2_zV8E0VKqPZnXECN236UA/viewform",
+  cp3: "https://docs.google.com/forms/d/e/1FAIpQLSeb3bhfHxo0J1VJnyQEUp_PQ-6iCoJ07fYVWSzobx1pjY_ZxQ/viewform",
+  cp4: "https://docs.google.com/forms/d/e/1FAIpQLSe-QT4xTv8aWVV4xsPwyN1FIX-IIg6Us7Jv6Fg-3PyhY1xsQg/viewform",
+  post: "https://docs.google.com/forms/d/e/1FAIpQLSc8J3-Y8OHo90k1SdM_bPheqzQWN2_MFJ7TLTaKxY4c6aFMvg/viewform",
+  vid1: "w13-part1.mp4",
+  vid2: "w13-part2.mp4",
+  vid3: "w13-part3.mp4",
+  vid4: "w13-part4.mp4",
+  vid5: "w13-part5.mp4",
+  vid6: "w13-part6.mp4",
+  vid7: "w13-part7.mp4"
+};
+var LABEL = {
+  cp1: "Open checkpoint 1", cp2: "Open checkpoint 2", cp3: "Open checkpoint 3", cp4: "Open checkpoint 4",
+  post: "Open the after-video form",
+  vid1: "Part 1 \u00b7 11.7 min", vid2: "Part 2 \u00b7 26.3 min", vid3: "Part 3 \u00b7 2.7 min",
+  vid4: "Part 4 \u00b7 9.2 min", vid5: "Part 5 \u00b7 8.9 min", vid6: "Part 6 \u00b7 21.1 min", vid7: "Part 7 \u00b7 3.4 min"
+};
+(function(){
+  "use strict";
+  document.querySelectorAll("[data-slot]").forEach(function(box){
+    var k = box.getAttribute("data-slot");
+    var u = (LINKS[k] || "").trim();
+    if (/^FORM_[A-Z0-9]+_URL$/.test(u)) u = "";
+    box.textContent = "";
+    if (u) {
+      var a = document.createElement("a");
+      a.className = "btn" + (k.indexOf("vid") === 0 ? "" : " go");
+      a.href = u; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = LABEL[k] || "Open";
+      box.appendChild(a);
+    } else {
+      var s = document.createElement("span");
+      s.className = "notyet";
+      s.textContent = (LABEL[k] || "Link") + " — not open yet";
+      box.appendChild(s);
+    }
+  });
+})();
+</script>
+</body>
+</html>
