@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>第 6 堂 差兩分算不算真的 — Junior Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:1.3rem;align-items:stretch}
+.flow div{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.9rem .8rem;text-align:center;min-width:0}
+.flow div+div::before{content:"→";position:absolute;left:-.62rem;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:900;font-size:1.1rem;background:var(--bg);line-height:1}
+.flow b{display:block;color:var(--head);font-size:1.05rem}
+.flow span{display:block;margin-top:.25rem;color:var(--muted);font-size:.85rem;line-height:1.5}
+.flow code{font-family:var(--mono);font-size:.8rem}
+@media (max-width:560px){.flow{grid-template-columns:1fr 1fr}.flow div+div::before{display:none}}
+ol.steps li>div{min-width:0}
+pre.cell{max-width:100%;margin:.9rem 0 0;padding:.85rem 1rem;background:#0F1120;color:#ECEEF6;border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:.85rem;line-height:1.7;overflow-x:auto}
+pre.cell em{font-style:normal;color:#F08A7F;font-weight:700;background:rgba(240,138,127,.14);border-radius:4px;padding:0 .25rem}
+pre.cell i{font-style:normal;color:#8B95BF}
+.tag{display:inline-block;font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--accent-fg);background:var(--accent);border-radius:999px;padding:.05rem .55rem;margin-right:.4rem;vertical-align:.1em}
+.fill td:nth-child(n+2){text-align:center;color:var(--muted)}
+body.pres .flow b{font-size:1.4rem}
+body.pres .flow span{font-size:1.05rem}
+body.pres pre.cell{font-size:1.15rem}
+.tw{overflow-x:auto}
+.tw table{min-width:36rem}
+p,li>div,.rule,.lead{text-wrap:pretty}
+td,th,h2,h3,.flow span,.q strong{text-wrap:balance}
+.flow.f4 div:last-child{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="./">← Junior Lab</a>
+    <span class="kicker">AI 專題・第 6 堂</span>
+    <h1>差兩分，算不算真的比較好</h1>
+    <p>系統甲得 0.82，系統乙得 0.80。差 2 分，是真的比較好，還是剛好？</p>
+    <a class="qrsmall" href="./w06.html"><img class="qrimg" alt="課程頁 QR" src="data:image/png;base64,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"><span>掃我</span></a>
+    <div class="three">
+      <span><b>題數</b>　題目越少，分數搖得越大</span>
+      <span><b>範圍</b>　分數旁邊要有誤差範圍</span>
+      <span><b>輸贏</b>　看每一題誰贏，不只看平均</span>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#open">開場</a>
+  <a href="#explore">第一段 探索任務</a>
+  <a href="#quiz">小測</a>
+  <a href="#apply">第二段 應用任務</a>
+  <a href="#report">抽人報告</a>
+  <a href="#homework">下週要交</a>
+  <a href="#close">收尾</a>
+</div></nav>
+
+<section id="open"><div class="wrap">
+  <div class="stage"><em>第 1 節　0–5 分</em><h2>上週到今天</h2></div>
+
+  <div class="qrbig">
+    <img class="qrimg" alt="課程頁 QR" src="data:image/png;base64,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">
+    <div>
+      <strong>先用手機掃這個</strong>
+      <p>今天整堂課都在這一頁：練習本、任務單、小測、評分標準。要用的連結，都從這裡點開。</p>
+      <code>rthtsai.github.io/junior-lab/w06.html</code>
+    </div>
+  </div>
+
+  <div class="brk"></div>
+  <div class="q"><small>上週 → 今天</small><strong>上週學會給每一題打分數，再平均成一個數字。今天的問題：兩個系統的數字差一點點，我們能不能說「這個比較好」？</strong></div>
+  <div class="flow f4">
+    <div><b>題數</b><span>題目多少<br>誤差多大</span></div>
+    <div><b>重抽</b><span>只有一份考卷<br>怎麼估誤差</span></div>
+    <div><b>配對</b><span>同一份考卷<br>每一題誰贏</span></div>
+    <div><b>下結論</b><span>有證據<br>還是分不出來</span></div>
+  </div>
+
+  <div class="brk"></div>
+  <ol class="steps">
+    <li><div><h3>現在就做：打開練習本</h3><p>這一堂不用下載模型，第一格按下去馬上好，會印出「準備好了」。</p></div></li>
+    <li><div><h3>每人一台電腦</h3><p>自己打字、自己填表單；可以和旁邊的人討論。</p></div></li>
+  </ol>
+  <a class="cta" href="https://colab.research.google.com/github/rthtsai/junior-lab/blob/main/w06.ipynb" target="_blank" rel="noopener">開啟 Colab 練習本 →</a>
+  <p class="rule">看到 <strong>✏️</strong> 的格子要自己把 <code>____</code> 換成答案。沒填就按會出現紅色錯誤，這是正常的。今天用到的系統成績，都是為了練習準備的<strong>模擬成績</strong>。</p>
+</div></section>
+
+<section id="explore"><div class="wrap">
+  <div class="stage"><em>第 1 節　5–30 分</em><h2>你當一次「裁判」</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w06-explore.mp4"></video>
+    <figcaption>任務說明</figcaption></figure>
+  <div class="brk"></div>
+  <p class="lead">練習本第 1 到 4 節。從「只差一題」開始，一步一步問：這個差距，可不可信？</p>
+
+  <ol class="steps">
+    <li><div><h3>先用眼睛判斷　約 3 分鐘</h3><p>第 1 節是上週的 18 題：系統甲答對 11 題，系統乙答對 12 題。不要跑程式，先想：乙真的比較好嗎？一題等於幾分？把想法填進表單第 1 題。</p></div></li>
+    <li><div><h3>題目越少，分數搖得越大　約 5 分鐘</h3><p>第 2 節的格子已經寫好，按執行。真實能力都是 0.80 的系統，用 18、50、200、1000 題的考卷各考一千次，分數會落在哪裡？記下每一種題數的範圍有多寬。</p></div></li>
+    <li><div><h3>自助重抽，兩個填空　約 10 分鐘</h3><p>只有一份考卷，怎麼知道誤差範圍？把每一題當成一張卡片，<strong>有放回地</strong>重抽出同樣多張，算分數；重複兩千次，把分數排好，去掉兩端各 2.5%，剩下的就是<strong>九成五信賴區間</strong>。</p>
+      <pre class="cell"><i># ✏️ 1　題號要在 0 到 n−1：rng.random() 乘上幾？</i>
+return [results[int(rng.random() * <em>____</em>)] for _ in range(n)]
+
+<i># ✏️ 2　去掉最低的幾分之幾？（九成五，兩邊各 2.5%）</i>
+lo = scores[int(B * <em>____</em>)]</pre>
+      <p>填完按執行，看甲、乙各自 200 題的區間，以及只看 18 題的區間有多寬。</p></div></li>
+    <li><div><h3>配對比較，兩個填空　約 7 分鐘</h3><p>兩個系統考同一份考卷，真正有資訊的是「只有一個人對」的題。每一題算「甲減乙」，再對這些差做自助重抽。<strong>區間跨過 0，就只能說分不出來。</strong></p>
+      <pre class="cell"><i># ✏️ 3　每一題的差：a 減掉誰？</i>
+diffs = [a - <em>____</em> for a, b in zip(A, B)]
+
+<i># ✏️ 4　甲贏：這題甲得 1、乙得 0，a 和 b 之間放哪個符號？</i>
+a_wins = sum(1 for a, b in zip(A, B) if a <em>____</em> b)</pre></div></li>
+  </ol>
+
+  <div class="brk"></div>
+
+  <div class="q"><small>想一想，回表單</small><strong>①甲 200 題、乙 200 題，兩個九成五區間有重疊嗎？重疊代表什麼？②只看 18 題，區間有多寬？跟 200 題比呢？</strong></div>
+  <p class="rule">卡住的順序：先看格子裡的提示 → 問旁邊的人 → 舉手。時間到不管做完沒做完，都要把結果和「想一想」寫進表單。</p>
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLScSVhTIQQKJhtGMCM9rwbkEVQiF9hpU6BGiLIsuv54YKpi6Yg/viewform" target="_blank" rel="noopener">開啟探索任務表單 →</a>
+</div></section>
+
+<section id="review" hidden><div class="wrap">
+  <div class="stage"><em>第 1 節　30–37 分</em><h2>第一段點評</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w06-review.mp4"></video>
+    <figcaption>點評</figcaption></figure>
+  <div class="brk"></div>
+  <p class="rule">播完追一句：「甲 0.82、乙 0.80，區間從負 0.03 到正 0.07。你要寫報告，你敢寫『甲比乙好』嗎？」</p>
+  <div class="brk"></div>
+  <ol class="steps">
+    <li><div><h3>分數是估計，要附上誤差範圍</h3><p>同一個系統，考 18 題和考 1000 題，分數的搖擺差了好幾倍。題目越多，範圍越窄，大約要多四倍的題數，範圍才縮一半。</p></div></li>
+    <li><div><h3>差距要看區間，也要看誰贏幾題</h3><p>甲贏 14 題、乙贏 10 題，其餘 176 題兩個一樣。真正能分高下的只有那 24 題。區間跨過 0，是「分不出來」，不是「一樣好」，更不是「乙比較好」。</p></div></li>
+    <li><div><h3>分不出來，不等於沒有差</h3><p>丙丁真實差了 0.043，但 200 題的考卷看不出來；題數放大幾倍，就看得出來。「沒有證據」和「沒有差」是兩回事。</p></div></li>
+    <li><div><h3>挑最高分的，通常偏高</h3><p>同一份開發題上試很多種設定、挑最高的，最高分裡有運氣的成分，換一份新題目就會掉。所以最後要用<strong>沒看過的題目</strong>再考一次。看排行榜也是一樣：生醫問答比賽 BioASQ、日本的評測 NTCIR 都有公開排行榜，前幾名有時只差一點點，要問：差多少、考了幾題、誰贏幾題。</p></div></li>
+  </ol>
+</div></section>
+
+<section id="quiz"><div class="wrap">
+  <div class="stage"><em>第 1 節　37–45 分</em><h2>小測，五題，馬上公布分數</h2></div>
+  <p class="lead">考的是剛剛學的觀念：題數與誤差範圍、自助重抽、信賴區間怎麼讀、配對比較看哪些題、挑最高分為什麼偏高。作答要寫姓名。</p>
+  <p class="rule">五題做完按送出，分數立刻出來。只講錯最多的那一兩題。</p>
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLScKEdqjVeNNrc3Y-gB4F4UITypx6UjTkQNq13vcY_m9WpwwjA/viewform" target="_blank" rel="noopener">開啟小測 →</a>
+</div></section>
+
+<section id="apply"><div class="wrap">
+  <div class="stage"><em>第 2 節　0–10 分</em><h2>三組系統，誰有證據比較好？</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w06-apply.mp4"></video>
+    <figcaption>任務說明</figcaption></figure>
+  <div class="brk"></div>
+  <p class="lead">只有 10 分鐘，時間到不管做完沒做完都要送出。回到練習本，往下到「解鎖真實分數」和「應用任務」。</p>
+
+  <ol class="steps">
+    <li><div><h3>解鎖真實分數　約 1 分鐘</h3><p>用老師給的解鎖碼，填進練習本「解鎖真實分數」那一格的引號，按執行。這是每個系統在<strong>一萬題新題目</strong>上的分數，用來對照「用 200 題下的結論」準不準。</p></div></li>
+    <li><div><h3>按執行，看三組　約 3 分鐘</h3><p>甲乙、丙丁、戊己，各自印出：分數差、誰贏幾題、差的信賴區間、結論，以及真實差距。把數字填進表單。</p></div></li>
+    <li><div><h3>改題數，看結論變不變　約 3 分鐘</h3><p>「看題數會不會改變結論」那一格，把甲乙的題數放大到 k 倍。k 要多大，才第一次有證據？</p></div></li>
+    <li><div><h3>挑最好的那一個　約 3 分鐘</h3><p>按執行最後一格：20 種真實能力都是 0.80 的設定，挑開發題分數最高的，拿新題目再考。開發題分數和新題目分數差多少？</p></div></li>
+  </ol>
+
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSeqxtTfW217mnrf2TdmmJW4q0EHnp6-W1AIWrNW2AEfxh42Qg/viewform" target="_blank" rel="noopener">開啟應用任務表單 →</a>
+</div></section>
+
+<section id="report"><div class="wrap">
+  <div class="stage"><em>第 2 節　10–16 分</em><h2>抽人報告，90 秒</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w06-report.mp4"></video>
+    <figcaption>報告規則與評分標準</figcaption></figure>
+  <div class="brk"></div>
+  <ol class="four">
+    <li>三組系統，各自的分數差、誰贏幾題、區間、結論</li>
+    <li>哪一組分數差不小，卻分不出來，真實差距是什麼</li>
+    <li>甲乙要放大幾倍的題數，才有證據</li>
+    <li>如果你是評審，看到「得 0.82 對 0.80」，你會反問什麼</li>
+  </ol>
+  <p class="rule">抽到沒準備可以說「沒準備」，記 0 分、這次不算，馬上抽下一位。評審從還沒上台的人裡抽兩位，要給一句具體的回饋。</p>
+  <div class="brk"></div>
+
+  <div class="tw"><table>
+    <thead><tr><th>項目</th><th>1 分</th><th>3 分</th><th>5 分</th></tr></thead>
+    <tbody>
+      <tr><td>有用到今天的概念</td><td>只說「程式跑出來的」</td><td>報出分數差和區間</td><td>分數差、區間、誰贏幾題，並說出區間跨過 0 代表什麼</td></tr>
+      <tr><td>內容正確</td><td>數字和練習本對不上</td><td>數字對，結論說錯</td><td>數字和結論都對，並分清「分不出來」和「沒有差」</td></tr>
+      <tr><td>有自己的想法</td><td>沒有想法</td><td>提出要加題數，沒說原因</td><td>提出怎麼做才分得出來，並預測區間怎麼變</td></tr>
+      <tr><td>表達清楚</td><td>唸稿、聽不懂</td><td>講得完，但沒說到重點</td><td>90 秒內，讓大家聽懂你的發現</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="homework"><div class="wrap">
+  <div class="stage"><em>第 2 節　16–18 分</em><h2>第 7 堂前要交</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w06-homework.mp4"></video>
+    <figcaption>收尾與作業</figcaption></figure>
+  <div class="brk"></div>
+  <ol class="steps">
+    <li><div><h3>同樣差 12 題，一個有證據、一個沒有</h3><p>在練習本最下面，用 400 題的考卷，自己設計兩組系統：兩組都是「前者比後者多對 12 題」，一組區間完全在 0 的右邊，另一組區間跨過 0。試到成功為止，記下四個數字和區間。想一想：差一樣多，為什麼結論不一樣？</p></div></li>
+    <li><div><h3>要多少題才夠</h3><p>把「丙丁」那一組放大 k 倍，k 要多大才第一次有證據？記下 k、題數、區間。再想：真實差距 0.043，為什麼 200 題看不出來？</p></div></li>
+    <li><div><h3>寫兩個反問</h3><p>有人說：「我的系統得 0.82，你的得 0.80，所以我的比較好。」寫出你會反問的兩個問題。</p></div></li>
+    <li><div><h3>把練習本存到自己的雲端硬碟</h3><p>Colab 上方「檔案 → 在雲端硬碟中儲存副本」。不存的話，下次再開會是空白的。</p></div></li>
+  </ol>
+  <p class="rule">表單最後一題 <strong>AU（AI Use）</strong>必填：有沒有用 AI、用在哪裡、問了什麼。沒用就寫「未使用」，空白不收。</p>
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSfxinTH_6YT0QvzNKO-Krzb42t4yGFoNRLCpWz99ICQGij1Ew/viewform" target="_blank" rel="noopener">開啟作業表單 →</a>
+</div></section>
+
+<section id="close"><div class="wrap">
+  <div class="stage"><em>第 2 節　18–20 分</em><h2>回到今天的三個字</h2></div>
+  <ol class="steps">
+    <li><div><h3>題數</h3><p>題目越少，分數搖得越大。一個分數，旁邊要跟著誤差範圍。</p></div></li>
+    <li><div><h3>範圍</h3><p>只有一份考卷，用自助重抽估出信賴區間。區間跨過 0，就只能說「分不出來」。</p></div></li>
+    <li><div><h3>輸贏</h3><p>看每一題誰贏，只有「一個對一個錯」的題才有資訊。分不出來，不等於沒有差。</p></div></li>
+  </ol>
+  <p class="rule">下次看到「某某系統比某某系統好 2 分」，先問：考了幾題、誰贏幾題、區間有沒有跨過 0。</p>
+</div></section>
+
+<footer><div class="wrap">
+  今天學的是看分數的基本功：分數只是估計，旁邊要跟著誤差範圍；兩個系統比較，要看誰贏幾題。
+</div></footer>
+
+<div id="tools">
+  <div id="panel" hidden>
+    <div>
+      <div id="clock">20:00</div>
+      <div class="row" style="margin-top:.6rem">
+        <button id="go" class="pri">開始</button>
+        <button id="reset">重設</button>
+      </div>
+      <div class="row" style="margin-top:.4rem">
+        <button data-min="20">20 分</button><button data-min="10">10 分</button><button data-min="5">5 分</button>
+      </div>
+      <div class="row" style="margin-top:.6rem">
+        <button id="pstart" class="pri" style="flex:1">投影模式</button>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:.8rem">
+      <div class="row"><input id="code" type="password" inputmode="numeric" placeholder="解鎖點評" style="flex:1;min-width:0;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;font:inherit">
+      <button id="unlock">解鎖</button></div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:.8rem">
+      <div id="draw">–</div>
+      <div id="drawn">尚未抽號</div>
+      <div class="row" style="margin-top:.5rem">
+        <button id="spin" class="pri">抽一個號次</button>
+        <button id="clear">重來</button>
+      </div>
+    </div>
+  </div>
+  <button class="toggle" id="tgl" aria-expanded="false">老師工具</button>
+</div>
+
+<div id="presbar">
+  <button id="pprev">‹</button>
+  <span id="presnum">1 / 1</span>
+  <button id="pnext" class="pri">下一頁 ›</button>
+  <button id="pexit">離開</button>
+</div>
+
+<script>
+(function(){
+  var panel=document.getElementById('panel'),tgl=document.getElementById('tgl');
+  tgl.addEventListener('click',function(){
+    var open=panel.hidden; panel.hidden=!open; tgl.setAttribute('aria-expanded',String(open));
+    tgl.textContent=open?'收起':'老師工具';
+  });
+
+  var total=20*60,left=total,timer=null,clock=document.getElementById('clock'),go=document.getElementById('go');
+  function show(){
+    var m=Math.floor(left/60),s=left%60;
+    clock.textContent=m+':'+(s<10?'0':'')+s;
+    clock.classList.toggle('low',left<=60);
+  }
+  function stop(){clearInterval(timer);timer=null;go.textContent='開始';}
+  go.addEventListener('click',function(){
+    if(timer){stop();return;}
+    if(left<=0)left=total;
+    go.textContent='暫停';
+    timer=setInterval(function(){left--;if(left<=0){left=0;show();stop();return;}show();},1000);
+  });
+  document.getElementById('reset').addEventListener('click',function(){stop();left=total;show();});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-min]'),function(b){
+    b.addEventListener('click',function(){stop();total=parseInt(b.dataset.min,10)*60;left=total;show();});
+  });
+  show();
+
+
+  // ===== 投影模式 =====
+  var bar=document.getElementById('presbar'),num=document.getElementById('presnum');
+  var P={list:[],i:0,on:false};
+  function collect(){
+    P.list=[];
+    Array.prototype.forEach.call(document.querySelectorAll('body > section'),function(sec){
+      if(sec.hidden) return;
+      var wrap=sec.querySelector('.wrap'); if(!wrap) return;
+      var stage=wrap.querySelector('.stage');
+      var groups=[[]];
+      Array.prototype.forEach.call(wrap.children,function(k){
+        if(k.classList.contains('brk')){groups.push([]);return;}
+        if(k===stage) return;
+        groups[groups.length-1].push(k);
+      });
+      groups=groups.filter(function(g){return g.length;});
+      if(!groups.length) groups=[[]];
+      groups.forEach(function(g){P.list.push({sec:sec,stage:stage,keep:g});});
+    });
+  }
+  function showAll(sec){
+    var wrap=sec.querySelector('.wrap'); if(!wrap) return;
+    Array.prototype.forEach.call(wrap.children,function(k){
+      if(!k.classList.contains('brk')) k.style.display='';
+    });
+  }
+  function paintSlide(){
+    var cur=P.list[P.i];
+    P.list.forEach(function(it){
+      if(it.sec!==cur.sec){
+        it.sec.classList.remove('on'); showAll(it.sec);
+        Array.prototype.forEach.call(it.sec.querySelectorAll('video'),function(v){v.pause();});
+      }
+    });
+    cur.sec.classList.add('on'); cur.sec.scrollTop=0;
+    var wrap=cur.sec.querySelector('.wrap');
+    Array.prototype.forEach.call(wrap.children,function(k){
+      if(k.classList.contains('brk')) return;
+      if(k===cur.stage){k.style.display='';return;}
+      var keep=cur.keep.indexOf(k)>=0;
+      if(!keep){
+        Array.prototype.forEach.call(k.querySelectorAll('video'),function(v){v.pause();});
+      }
+      k.style.display=keep?'':'none';
+    });
+    num.textContent=(P.i+1)+' / '+P.list.length;
+  }
+  function presOn(){
+    collect(); if(!P.list.length) return;
+    P.on=true; P.i=0; document.body.classList.add('pres');
+    if(panel&&!panel.hidden){panel.hidden=true;tgl.setAttribute('aria-expanded','false');tgl.textContent='老師工具';}
+    paintSlide();
+    if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){});
+  }
+  function presOff(){
+    P.on=false; document.body.classList.remove('pres');
+    var cur=P.list[P.i]&&P.list[P.i].sec;
+    P.list.forEach(function(it){it.sec.classList.remove('on');showAll(it.sec);
+      Array.prototype.forEach.call(it.sec.querySelectorAll('video'),function(v){v.pause();});});
+    if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){});
+    if(cur) cur.scrollIntoView();
+  }
+  function step(d){
+    if(!P.on) return;
+    var n=P.i+d; if(n<0||n>=P.list.length) return;
+    P.i=n; paintSlide();
+  }
+  document.getElementById('pstart').addEventListener('click',presOn);
+  document.getElementById('pnext').addEventListener('click',function(){step(1);});
+  document.getElementById('pprev').addEventListener('click',function(){step(-1);});
+  document.getElementById('pexit').addEventListener('click',presOff);
+  document.addEventListener('keydown',function(e){
+    if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(!P.on){ if(e.key==='p'||e.key==='P'){presOn();} return; }
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();step(1);}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();step(-1);}
+    else if(e.key==='Escape'){presOff();}
+  });
+  document.addEventListener('fullscreenchange',function(){
+    if(!document.fullscreenElement&&P.on) presOff();
+  });
+
+  var unlock=document.getElementById('unlock');
+  function tryUnlock(){
+    var v=document.getElementById('code').value.trim();
+    if(v!=='1211'){unlock.textContent='再試';setTimeout(function(){unlock.textContent='解鎖';},900);return;}
+    document.getElementById('review').hidden=false;
+    unlock.textContent='已解鎖';
+    if(P.on){var c=P.list[P.i];collect();for(var j=0;j<P.list.length;j++){if(P.list[j].sec===c.sec&&P.list[j].keep[0]===c.keep[0]){P.i=j;break;}}paintSlide();}
+    else document.getElementById('review').scrollIntoView({behavior:'smooth'});
+  }
+  unlock.addEventListener('click',tryUnlock);
+  document.getElementById('code').addEventListener('keydown',function(e){if(e.key==='Enter')tryUnlock();});
+
+  var pool=[1,2,3,4,5],used=[],dr=document.getElementById('draw'),dn=document.getElementById('drawn');
+  function paint(){dn.textContent=used.length?('已抽：'+used.join('、')+'（剩 '+(pool.length-used.length)+' 位）'):'尚未抽號';}
+  document.getElementById('spin').addEventListener('click',function(){
+    var rest=pool.filter(function(n){return used.indexOf(n)<0;});
+    if(!rest.length){dr.textContent='✓';dn.textContent='五位都抽過了';return;}
+    var n=rest[Math.floor(Math.random()*rest.length)];
+    used.push(n);dr.textContent=n;paint();
+  });
+  document.getElementById('clear').addEventListener('click',function(){used=[];dr.textContent='–';paint();});
+})();
+</script>
+
+</body>
+</html>
