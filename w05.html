@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>第 5 堂 短答案怎麼評 — Junior Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:1.3rem;align-items:stretch}
+.flow div{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.9rem .8rem;text-align:center;min-width:0}
+.flow div+div::before{content:"→";position:absolute;left:-.62rem;top:50%;transform:translateY(-50%);color:var(--accent);font-weight:900;font-size:1.1rem;background:var(--bg);line-height:1}
+.flow b{display:block;color:var(--head);font-size:1.05rem}
+.flow span{display:block;margin-top:.25rem;color:var(--muted);font-size:.85rem;line-height:1.5}
+.flow code{font-family:var(--mono);font-size:.8rem}
+@media (max-width:560px){.flow{grid-template-columns:1fr 1fr}.flow div+div::before{display:none}}
+ol.steps li>div{min-width:0}
+pre.cell{max-width:100%;margin:.9rem 0 0;padding:.85rem 1rem;background:#0F1120;color:#ECEEF6;border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:.85rem;line-height:1.7;overflow-x:auto}
+pre.cell em{font-style:normal;color:#F08A7F;font-weight:700;background:rgba(240,138,127,.14);border-radius:4px;padding:0 .25rem}
+pre.cell i{font-style:normal;color:#8B95BF}
+.tag{display:inline-block;font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--accent-fg);background:var(--accent);border-radius:999px;padding:.05rem .55rem;margin-right:.4rem;vertical-align:.1em}
+.fill td:nth-child(n+2){text-align:center;color:var(--muted)}
+body.pres .flow b{font-size:1.4rem}
+body.pres .flow span{font-size:1.05rem}
+body.pres pre.cell{font-size:1.15rem}
+.tw{overflow-x:auto}
+.tw table{min-width:36rem}
+p,li>div,.rule,.lead{text-wrap:pretty}
+td,th,h2,h3,.flow span,.q strong{text-wrap:balance}
+.flow.f4 div:last-child{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="./">← Junior Lab</a>
+    <span class="kicker">AI 專題・第 5 堂</span>
+    <h1>短答案怎麼評</h1>
+    <p>上週查的是一整句的答案。今天答案只有「是」、「340」、一串名字：怎麼給分才公平？</p>
+    <a class="qrsmall" href="./w05.html"><img class="qrimg" alt="課程頁 QR" src="data:image/png;base64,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"><span>掃我</span></a>
+    <div class="three">
+      <span><b>整理</b>　先把答案整理乾淨再比</span>
+      <span><b>比對</b>　完全相符、字元 F1、清單</span>
+      <span><b>評分</b>　用一個數字說誰比較好</span>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#open">開場</a>
+  <a href="#explore">第一段 探索任務</a>
+  <a href="#quiz">小測</a>
+  <a href="#apply">第二段 應用任務</a>
+  <a href="#report">抽人報告</a>
+  <a href="#homework">下週要交</a>
+  <a href="#close">收尾</a>
+</div></nav>
+
+<section id="open"><div class="wrap">
+  <div class="stage"><em>第 1 節　0–5 分</em><h2>上週到今天</h2></div>
+
+  <div class="qrbig">
+    <img class="qrimg" alt="課程頁 QR" src="data:image/png;base64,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">
+    <div>
+      <strong>先用手機掃這個</strong>
+      <p>今天整堂課都在這一頁：練習本、任務單、小測、評分標準。要用的連結，都從這裡點開。</p>
+      <code>rthtsai.github.io/junior-lab/w05.html</code>
+    </div>
+  </div>
+
+  <div class="brk"></div>
+  <div class="q"><small>上週 → 今天</small><strong>上週的答案是一整句話。今天的答案很短：一個「是」、一個數字、一串名字。短答案看起來好打分，其實有很多陷阱。</strong></div>
+  <div class="flow f4">
+    <div><b>整理</b><span>去標點、換同義字<br>今天先做</span></div>
+    <div><b>比對</b><span>完全相符、F1<br>今天由你寫</span></div>
+    <div><b>排名</b><span>前三名、MRR<br>今天由你寫</span></div>
+    <div><b>對照人</b><span>程式和人一不一致<br>應用任務</span></div>
+  </div>
+
+  <div class="brk"></div>
+  <ol class="steps">
+    <li><div><h3>現在就做：打開練習本</h3><p>這一堂不用下載模型，第一格按下去馬上好，會印出「準備好了」。</p></div></li>
+    <li><div><h3>每人一台電腦</h3><p>自己打字、自己填表單；可以和旁邊的人討論。</p></div></li>
+  </ol>
+  <a class="cta" href="https://colab.research.google.com/github/rthtsai/junior-lab/blob/main/w05.ipynb" target="_blank" rel="noopener">開啟 Colab 練習本 →</a>
+  <p class="rule">看到 <strong>✏️</strong> 的格子要自己把 <code>____</code> 換成答案。沒填就按會出現紅色錯誤，這是正常的。</p>
+</div></section>
+
+<section id="explore"><div class="wrap">
+  <div class="stage"><em>第 1 節　5–30 分</em><h2>你當一次「評分員」</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w05-explore.mp4"></video>
+    <figcaption>任務說明</figcaption></figure>
+  <div class="brk"></div>
+  <p class="lead">練習本第 1 到 3 節。三種短答案：是非題、事實題、清單題。系統已經答好了，要由你寫的程式來打分數。</p>
+
+  <ol class="steps">
+    <li><div><h3>先用眼睛判斷　約 3 分鐘</h3><p>還不要跑程式。看題組一的八題，標準答案和系統的答案，你覺得哪幾題系統其實答對了？把編號記下來，填表單第 1 題。</p></div></li>
+    <li><div><h3>四個填空，三種分數　約 10 分鐘</h3><p><strong>完全相符（EM）</strong>：整理過後一模一樣才算對。<strong>字元 F1</strong>：差一點也給一點分。<strong>前三名命中、MRR</strong>：系統給三個候選，對的排第幾名也要算分。<strong>清單的精確率與召回率</strong>：一串名字，答中幾個。</p>
+      <pre class="cell"><i># ✏️ 1　完全相符：要和誰比？</i>
+return normalize(pred) == <em>____</em>
+
+<i># ✏️ 2　字元 F1：精確率的分母</i>
+precision = overlap / len(<em>____</em>)
+
+<i># ✏️ 3　對的候選排第 rank 名，得幾分</i>
+return 1 / <em>____</em>
+
+<i># ✏️ 4　清單的召回率分母</i>
+recall = len(tp) / len(<em>____</em>)</pre>
+      <p>填完按執行，看每一題的分數。</p></div></li>
+    <li><div><h3>實驗：把「整理答案」關掉　約 7 分鐘</h3><p>把練習本的 <code>USE_NORM</code> 改成 <code>False</code>，重新按那一格，再重跑三個題組。記下哪個題組掉分、掉多少，哪個題組完全沒變。改完要改回來。</p>
+      <pre class="cell">USE_NORM = False   <i># 關掉整理，再重跑</i></pre></div></li>
+    <li><div><h3>看 F1 的兩個例子　約 3 分鐘</h3><p>題組二第 1 題：系統第一名「3400公尺」，標準答案「340公尺」，F1 是多少？題組三第 3 題：系統漏了「氣態」，F1 是多少？這兩個分數，你覺得合理嗎？</p></div></li>
+  </ol>
+
+  <div class="brk"></div>
+
+  <div class="q"><small>想一想，回表單</small><strong>①「3400公尺」對「340公尺」，F1 是多少？它是對的答案嗎？②題組一關掉整理以後，EM 剩多少？系統真的變笨了嗎？</strong></div>
+  <p class="rule">卡住的順序：先看格子裡的提示 → 問旁邊的人 → 舉手。時間到不管做完沒做完，都要把結果和「想一想」寫進表單。</p>
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSdvomzHA6P6-DSs0IZjHJ0rbnfrYADRxsAY91krCJ1KQByOOA/viewform" target="_blank" rel="noopener">開啟探索任務表單 →</a>
+</div></section>
+
+<section id="review" hidden><div class="wrap">
+  <div class="stage"><em>第 1 節　30–37 分</em><h2>第一段點評</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w05-review.mp4"></video>
+    <figcaption>點評</figcaption></figure>
+  <div class="brk"></div>
+  <p class="rule">播完追一句：「系統答『對』，標準答案是『是』，你說它對不對？那 EM 為什麼給 0 分？」</p>
+  <div class="brk"></div>
+  <ol class="steps">
+    <li><div><h3>EM 太嚴，F1 太鬆</h3><p>EM 把意思一樣、寫法不同的答案判成錯。F1 把差一個零的答案判成差不多對。兩個都會騙人，只是騙的方向不一樣。</p></div></li>
+    <li><div><h3>整理答案，是評分的第一步</h3><p>先去標點、換同義字，再比對。整理規則怎麼訂，會直接改變分數。</p></div></li>
+    <li><div><h3>比賽裡的短答案</h3><p>生醫問答比賽 BioASQ 的短答案叫 exact answer，有三種：是非題看正確率、事實題看 MRR、清單題看 F1。完整的一句話答案叫 ideal answer，要另外評，今天不做。</p></div></li>
+  </ol>
+</div></section>
+
+<section id="quiz"><div class="wrap">
+  <div class="stage"><em>第 1 節　37–45 分</em><h2>小測，五題，馬上公布分數</h2></div>
+  <p class="lead">考的是剛剛寫的程式與觀念：為什麼要整理答案、F1 和 MRR 怎麼算、清單的精確率與召回率、BioASQ 的短答案。作答要寫姓名。</p>
+  <p class="rule">五題做完按送出，分數立刻出來。只講錯最多的那一兩題。</p>
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSeF86ilLa7zBGn7kpQO97upF_H77MB4NKLA6IseYVjDA-_Iqg/viewform" target="_blank" rel="noopener">開啟小測 →</a>
+</div></section>
+
+<section id="apply"><div class="wrap">
+  <div class="stage"><em>第 2 節　0–10 分</em><h2>兩種評分程式，哪一種比較準？</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w05-apply.mp4"></video>
+    <figcaption>任務說明</figcaption></figure>
+  <div class="brk"></div>
+  <p class="lead">只有 10 分鐘，時間到不管做完沒做完都要送出。回到練習本，往下到「解鎖人工複審」和「應用任務」。</p>
+
+  <ol class="steps">
+    <li><div><h3>解鎖人工複審　約 1 分鐘</h3><p>用老師給的解鎖碼，填進練習本「解鎖人工複審」那一格的引號，按執行。人工複審就是：人看過以後，說每一題系統答得對不對。</p></div></li>
+    <li><div><h3>按執行，看兩種評分　約 3 分鐘</h3><p>EM 評分和 F1 評分，各自對每一題判「對」或「錯」，再和人工複審比。✔ 一致，✘ 不一致。最後印出每個題組和合計的<strong>判對率</strong>，把數字填進表單。</p></div></li>
+    <li><div><h3>找兩種錯　約 4 分鐘</h3><p>找一題 <strong>EM 太嚴</strong>（人說對、EM 說錯），和一題 <strong>F1 太鬆</strong>（人說錯、F1 評分說對），貼進表單。</p></div></li>
+    <li><div><h3>改門檻　約 2 分鐘</h3><p>用練習本最後那一格，看 <code>F1_PASS</code> 改成 0.7、0.9、1.0，合計判對率各是多少。有沒有哪一個是 18/18？</p></div></li>
+  </ol>
+
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSd6TyNorcWQ5L1sN8blPG8pS41ym-gqNYEd7STYU31t9kV5mg/viewform" target="_blank" rel="noopener">開啟應用任務表單 →</a>
+</div></section>
+
+<section id="report"><div class="wrap">
+  <div class="stage"><em>第 2 節　10–16 分</em><h2>抽人報告，90 秒</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w05-report.mp4"></video>
+    <figcaption>報告規則與評分標準</figcaption></figure>
+  <div class="brk"></div>
+  <ol class="four">
+    <li>我的兩種評分程式，各判對幾題</li>
+    <li>EM 太嚴的那一題，和 F1 太鬆的那一題</li>
+    <li>改了 <code>F1_PASS</code> 或整理規則之後，結果怎麼變</li>
+    <li>我覺得短答案要怎麼評，並預測結果</li>
+  </ol>
+  <p class="rule">抽到沒準備可以說「沒準備」，記 0 分、這次不算，馬上抽下一位。評審從還沒上台的人裡抽兩位，要給一句具體的回饋。</p>
+  <div class="brk"></div>
+
+  <div class="tw"><table>
+    <thead><tr><th>項目</th><th>1 分</th><th>3 分</th><th>5 分</th></tr></thead>
+    <tbody>
+      <tr><td>有用到今天的概念</td><td>只說「程式跑出來的」</td><td>報出兩種評分的判對率</td><td>兩個判對率，加上 EM 太嚴與 F1 太鬆各一題，並說出為什麼</td></tr>
+      <tr><td>內容正確</td><td>數字和練習本對不上</td><td>數字對，舉的題目指錯</td><td>數字和題目都對，並說得出整理答案怎麼影響分數</td></tr>
+      <tr><td>有自己的想法</td><td>沒有想法</td><td>提出改規則，沒說原因</td><td>提出怎麼改，並預測判對率怎麼變</td></tr>
+      <tr><td>表達清楚</td><td>唸稿、聽不懂</td><td>講得完，但沒說到重點</td><td>90 秒內，讓大家聽懂你的發現</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="homework"><div class="wrap">
+  <div class="stage"><em>第 2 節　16–18 分</em><h2>第 6 堂前要交</h2></div>
+  <figure style="margin:0"><video controls preload="metadata" src="w05-homework.mp4"></video>
+    <figcaption>收尾與作業</figcaption></figure>
+  <div class="brk"></div>
+  <ol class="steps">
+    <li><div><h3>找三組，讓 EM 判錯，再把規則改好</h3><p>在練習本最下面，寫三組（系統答案，標準答案）：意思其實對，但 EM 判錯。跑一次，記下 EM 和 F1。接著在 <code>REPLACE</code> 加幾條整理規則，重新按第 1 節那一格，再跑一次，記下新的分數。最後想一想：你加的規則，會不會讓「意思錯的答案」也被判對？</p></div></li>
+    <li><div><h3>評一份「AI 寫的答案」</h3><p>練習本裡有五題 AI 的回答。先自己判斷每一題對不對，再看 EM 和 F1，找出程式和你判斷不一樣的題，用一句話說明為什麼。</p></div></li>
+    <li><div><h3>把練習本存到自己的雲端硬碟</h3><p>Colab 上方「檔案 → 在雲端硬碟中儲存副本」。不存的話，下次再開會是空白的。</p></div></li>
+  </ol>
+  <p class="rule">表單最後一題 <strong>AU（AI Use）</strong>必填：有沒有用 AI、用在哪裡、問了什麼。沒用就寫「未使用」，空白不收。</p>
+  <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSedqL2icboPqcX7cVttn2FXUtcvt6fFwTytMiOSSb8fUnLALQ/viewform" target="_blank" rel="noopener">開啟作業表單 →</a>
+</div></section>
+
+<section id="close"><div class="wrap">
+  <div class="stage"><em>第 2 節　18–20 分</em><h2>回到今天的三個字</h2></div>
+  <ol class="steps">
+    <li><div><h3>整理</h3><p>比對之前，先把答案整理成同一個樣子。整理的規則，就是評分標準的一部分。</p></div></li>
+    <li><div><h3>比對</h3><p>完全相符太嚴，字元 F1 太鬆，清單看精確率與召回率。每一種都有看不到的地方。</p></div></li>
+    <li><div><h3>評分</h3><p>把很多題的結果平均成一個數字，兩個系統才能比。</p></div></li>
+  </ol>
+  <p class="rule">下週：A 系統得 0.82，B 系統得 0.80。差 2 分，算不算真的比較好？</p>
+</div></section>
+
+<footer><div class="wrap">
+  今天學的是評分的基本功：先整理答案，再比對，最後用一個數字說話。數字要怎麼看才不會被騙，下一堂繼續。
+</div></footer>
+
+<div id="tools">
+  <div id="panel" hidden>
+    <div>
+      <div id="clock">20:00</div>
+      <div class="row" style="margin-top:.6rem">
+        <button id="go" class="pri">開始</button>
+        <button id="reset">重設</button>
+      </div>
+      <div class="row" style="margin-top:.4rem">
+        <button data-min="20">20 分</button><button data-min="10">10 分</button><button data-min="5">5 分</button>
+      </div>
+      <div class="row" style="margin-top:.6rem">
+        <button id="pstart" class="pri" style="flex:1">投影模式</button>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:.8rem">
+      <div class="row"><input id="code" type="password" inputmode="numeric" placeholder="解鎖點評" style="flex:1;min-width:0;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;font:inherit">
+      <button id="unlock">解鎖</button></div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:.8rem">
+      <div id="draw">–</div>
+      <div id="drawn">尚未抽號</div>
+      <div class="row" style="margin-top:.5rem">
+        <button id="spin" class="pri">抽一個號次</button>
+        <button id="clear">重來</button>
+      </div>
+    </div>
+  </div>
+  <button class="toggle" id="tgl" aria-expanded="false">老師工具</button>
+</div>
+
+<div id="presbar">
+  <button id="pprev">‹</button>
+  <span id="presnum">1 / 1</span>
+  <button id="pnext" class="pri">下一頁 ›</button>
+  <button id="pexit">離開</button>
+</div>
+
+<script>
+(function(){
+  var panel=document.getElementById('panel'),tgl=document.getElementById('tgl');
+  tgl.addEventListener('click',function(){
+    var open=panel.hidden; panel.hidden=!open; tgl.setAttribute('aria-expanded',String(open));
+    tgl.textContent=open?'收起':'老師工具';
+  });
+
+  var total=20*60,left=total,timer=null,clock=document.getElementById('clock'),go=document.getElementById('go');
+  function show(){
+    var m=Math.floor(left/60),s=left%60;
+    clock.textContent=m+':'+(s<10?'0':'')+s;
+    clock.classList.toggle('low',left<=60);
+  }
+  function stop(){clearInterval(timer);timer=null;go.textContent='開始';}
+  go.addEventListener('click',function(){
+    if(timer){stop();return;}
+    if(left<=0)left=total;
+    go.textContent='暫停';
+    timer=setInterval(function(){left--;if(left<=0){left=0;show();stop();return;}show();},1000);
+  });
+  document.getElementById('reset').addEventListener('click',function(){stop();left=total;show();});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-min]'),function(b){
+    b.addEventListener('click',function(){stop();total=parseInt(b.dataset.min,10)*60;left=total;show();});
+  });
+  show();
+
+
+  // ===== 投影模式 =====
+  var bar=document.getElementById('presbar'),num=document.getElementById('presnum');
+  var P={list:[],i:0,on:false};
+  function collect(){
+    P.list=[];
+    Array.prototype.forEach.call(document.querySelectorAll('body > section'),function(sec){
+      if(sec.hidden) return;
+      var wrap=sec.querySelector('.wrap'); if(!wrap) return;
+      var stage=wrap.querySelector('.stage');
+      var groups=[[]];
+      Array.prototype.forEach.call(wrap.children,function(k){
+        if(k.classList.contains('brk')){groups.push([]);return;}
+        if(k===stage) return;
+        groups[groups.length-1].push(k);
+      });
+      groups=groups.filter(function(g){return g.length;});
+      if(!groups.length) groups=[[]];
+      groups.forEach(function(g){P.list.push({sec:sec,stage:stage,keep:g});});
+    });
+  }
+  function showAll(sec){
+    var wrap=sec.querySelector('.wrap'); if(!wrap) return;
+    Array.prototype.forEach.call(wrap.children,function(k){
+      if(!k.classList.contains('brk')) k.style.display='';
+    });
+  }
+  function paintSlide(){
+    var cur=P.list[P.i];
+    P.list.forEach(function(it){
+      if(it.sec!==cur.sec){
+        it.sec.classList.remove('on'); showAll(it.sec);
+        Array.prototype.forEach.call(it.sec.querySelectorAll('video'),function(v){v.pause();});
+      }
+    });
+    cur.sec.classList.add('on'); cur.sec.scrollTop=0;
+    var wrap=cur.sec.querySelector('.wrap');
+    Array.prototype.forEach.call(wrap.children,function(k){
+      if(k.classList.contains('brk')) return;
+      if(k===cur.stage){k.style.display='';return;}
+      var keep=cur.keep.indexOf(k)>=0;
+      if(!keep){
+        Array.prototype.forEach.call(k.querySelectorAll('video'),function(v){v.pause();});
+      }
+      k.style.display=keep?'':'none';
+    });
+    num.textContent=(P.i+1)+' / '+P.list.length;
+  }
+  function presOn(){
+    collect(); if(!P.list.length) return;
+    P.on=true; P.i=0; document.body.classList.add('pres');
+    if(panel&&!panel.hidden){panel.hidden=true;tgl.setAttribute('aria-expanded','false');tgl.textContent='老師工具';}
+    paintSlide();
+    if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){});
+  }
+  function presOff(){
+    P.on=false; document.body.classList.remove('pres');
+    var cur=P.list[P.i]&&P.list[P.i].sec;
+    P.list.forEach(function(it){it.sec.classList.remove('on');showAll(it.sec);
+      Array.prototype.forEach.call(it.sec.querySelectorAll('video'),function(v){v.pause();});});
+    if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){});
+    if(cur) cur.scrollIntoView();
+  }
+  function step(d){
+    if(!P.on) return;
+    var n=P.i+d; if(n<0||n>=P.list.length) return;
+    P.i=n; paintSlide();
+  }
+  document.getElementById('pstart').addEventListener('click',presOn);
+  document.getElementById('pnext').addEventListener('click',function(){step(1);});
+  document.getElementById('pprev').addEventListener('click',function(){step(-1);});
+  document.getElementById('pexit').addEventListener('click',presOff);
+  document.addEventListener('keydown',function(e){
+    if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(!P.on){ if(e.key==='p'||e.key==='P'){presOn();} return; }
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();step(1);}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();step(-1);}
+    else if(e.key==='Escape'){presOff();}
+  });
+  document.addEventListener('fullscreenchange',function(){
+    if(!document.fullscreenElement&&P.on) presOff();
+  });
+
+  var unlock=document.getElementById('unlock');
+  function tryUnlock(){
+    var v=document.getElementById('code').value.trim();
+    if(v!=='1204'){unlock.textContent='再試';setTimeout(function(){unlock.textContent='解鎖';},900);return;}
+    document.getElementById('review').hidden=false;
+    unlock.textContent='已解鎖';
+    if(P.on){var c=P.list[P.i];collect();for(var j=0;j<P.list.length;j++){if(P.list[j].sec===c.sec&&P.list[j].keep[0]===c.keep[0]){P.i=j;break;}}paintSlide();}
+    else document.getElementById('review').scrollIntoView({behavior:'smooth'});
+  }
+  unlock.addEventListener('click',tryUnlock);
+  document.getElementById('code').addEventListener('keydown',function(e){if(e.key==='Enter')tryUnlock();});
+
+  var pool=[1,2,3,4,5],used=[],dr=document.getElementById('draw'),dn=document.getElementById('drawn');
+  function paint(){dn.textContent=used.length?('已抽：'+used.join('、')+'（剩 '+(pool.length-used.length)+' 位）'):'尚未抽號';}
+  document.getElementById('spin').addEventListener('click',function(){
+    var rest=pool.filter(function(n){return used.indexOf(n)<0;});
+    if(!rest.length){dr.textContent='✓';dn.textContent='五位都抽過了';return;}
+    var n=rest[Math.floor(Math.random()*rest.length)];
+    used.push(n);dr.textContent=n;paint();
+  });
+  document.getElementById('clear').addEventListener('click',function(){used=[];dr.textContent='–';paint();});
+})();
+</script>
+
+</body>
+</html>
