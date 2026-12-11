@@ -363,7 +363,7 @@ a_wins = sum(1 for a, b in zip(A, B) if a <em>____</em> b)</pre></div></li>
   var unlock=document.getElementById('unlock');
   function tryUnlock(){
     var v=document.getElementById('code').value.trim();
-    if(v!=='1211'){unlock.textContent='再試';setTimeout(function(){unlock.textContent='解鎖';},900);return;}
+    if(v!=='1218'){unlock.textContent='再試';setTimeout(function(){unlock.textContent='解鎖';},900);return;}
     document.getElementById('review').hidden=false;
     unlock.textContent='已解鎖';
     if(P.on){var c=P.list[P.i];collect();for(var j=0;j<P.list.length;j++){if(P.list[j].sec===c.sec&&P.list[j].keep[0]===c.keep[0]){P.i=j;break;}}paintSlide();}
