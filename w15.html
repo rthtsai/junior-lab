@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Week 15 — Explore VENTUNO Q</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap">
+<style>
+/* Links are set in the script at the bottom of the page.
+   A value left as a placeholder shows as "not open yet". */
+:root{
+  --bg:#FBFBFD; --surface:#FFFFFF; --ink:#1C2033; --muted:#6A7186; --line:#D8DBEA;
+  --deep:#232B63; --amber:#B8801F; --amber-soft:#FDF3E2; --teal:#2E8B7F;
+  --shadow:0 1px 2px rgba(28,32,51,.05), 0 6px 20px rgba(28,32,51,.05);
+  --display:"Source Serif 4",Cambria,Georgia,serif;
+  --body:"Source Sans 3",Calibri,system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11141F; --surface:#1A1F30; --ink:#ECEEF6; --muted:#9AA2BC; --line:#2C3348;
+  --deep:#A6B1E8; --amber:#E8A33D; --amber-soft:#2A2314; --teal:#5FBFAF;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.3); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#11141F; --surface:#1A1F30; --ink:#ECEEF6; --muted:#9AA2BC; --line:#2C3348;
+  --deep:#A6B1E8; --amber:#E8A33D; --amber-soft:#2A2314; --teal:#5FBFAF;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.3); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);
+  font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+img{max-width:100%}
+[hidden]{display:none!important}
+.wrap{max-width:780px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.topbar{border-bottom:1px solid var(--line);background:var(--surface)}
+.topbar .wrap{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding-block:11px}
+.topbar b{font-family:var(--display);font-size:16px;color:var(--deep)}
+.topbar span{font-size:13px;color:var(--muted)}
+
+header.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+header.hero .wrap{padding-block:36px 30px}
+.kicker{font-size:12.5px;font-weight:700;letter-spacing:.14em;color:var(--amber);
+  text-transform:uppercase;margin:0 0 10px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(29px,5.6vw,44px);line-height:1.16;
+  margin:0 0 16px;text-wrap:balance;color:var(--deep)}
+.lede{font-size:18.5px;color:var(--muted);margin:0 0 22px;max-width:58ch}
+.bigidea{background:var(--deep);border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.bigidea p{margin:0;font-family:var(--display);font-size:clamp(18px,3vw,24px);font-weight:700;
+  line-height:1.35;color:#FFFFFF}
+:root[data-theme="dark"] .bigidea p{color:#0E1120}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bigidea p{color:#0E1120}}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.three div{border:2px solid var(--line);border-radius:12px;padding:13px 15px;background:var(--bg);min-width:0}
+.three b{display:block;font-size:12.5px;letter-spacing:.09em;margin-bottom:4px}
+.three p{margin:0;font-size:14.5px;color:var(--muted)}
+.c1{border-color:var(--deep)!important}.c1 b{color:var(--deep)}
+.c2{border-color:var(--amber)!important}.c2 b{color:var(--amber)}
+.c3{border-color:var(--teal)!important}.c3 b{color:var(--teal)}
+details.q{margin:0 0 12px}
+details.q summary{cursor:pointer;font-family:var(--display);font-weight:700;color:var(--deep);font-size:17px}
+.q p{margin:10px 0 0}.q ul{margin:8px 0 0}
+code{font-family:var(--mono);font-size:.92em}
+
+nav.anchors{border-bottom:1px solid var(--line);background:var(--surface)}
+nav.anchors .wrap{display:flex;flex-wrap:wrap;gap:8px;padding-block:13px}
+nav.anchors a{font-size:13.5px;text-decoration:none;color:var(--deep);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;background:var(--bg)}
+nav.anchors a:hover{border-color:var(--deep)}
+
+section .wrap{padding-block:34px}
+section{scroll-margin-top:12px}
+.when{font-family:var(--mono);font-size:12.5px;color:var(--amber);font-weight:700;
+  letter-spacing:.05em;margin:0 0 5px}
+h2{font-family:var(--display);font-size:clamp(22px,3.6vw,29px);margin:0 0 8px;color:var(--deep);
+  text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);padding:19px 21px;margin:0 0 14px}
+.card h3{margin:0 0 9px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--deep)}
+.card p:last-child{margin-bottom:0}
+ol,ul{margin:0;padding-left:21px}
+li{margin:0 0 8px}
+.pages{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--amber-soft);
+  color:var(--amber);border-radius:6px;padding:2px 8px;font-weight:700}
+.note{border-left:3px solid var(--amber);padding:4px 0 4px 13px;color:var(--muted);
+  font-size:15.5px;margin:14px 0 0}
+table{width:100%;border-collapse:collapse;margin:12px 0 0;font-size:15px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+td.n{font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.linkrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:15px}
+a.btn{font-family:var(--body);font-size:15px;font-weight:600;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:11px 16px;
+  text-decoration:none;display:inline-block}
+a.btn.go{background:var(--deep);border-color:var(--deep);color:var(--surface)}
+a.btn:hover{border-color:var(--amber)}
+a.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+span.notyet{font-size:15px;color:var(--muted);border:1px dashed var(--line);
+  border-radius:10px;padding:11px 16px;display:inline-block}
+footer{border-top:1px solid var(--line);background:var(--surface)}
+footer .wrap{padding-block:26px 40px;color:var(--muted);font-size:14.5px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <b>NCU CSIE · Natural Language Processing</b>
+  <span>Week 15 · Tuesday 15 December 2026 · 13:00–15:50</span>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <p class="kicker">Industry session · Qualcomm</p>
+  <h1>Explore VENTUNO Q</h1>
+  <p class="lede">Today's session is taught by Andrew from Qualcomm. It follows on from Week 13 (efficiency and on-device inference) and includes a live demo and hands-on work in your project groups.</p>
+</div></header>
+
+<section id="sched"><div class="wrap">
+  <h2>Schedule</h2>
+  <p class="sub">The class ends at 15:50.</p>
+  <div class="card">
+    <table>
+      <tr><th>Time</th><th>What</th></tr>
+      <tr><td class="n">13:00 – 15:40</td><td>Explore VENTUNO Q · talk, live demo and hands-on (Andrew, Qualcomm). Breaks as the speaker announces.</td></tr>
+      <tr><td class="n">15:40 – 15:50</td><td>Thank our guest and complete the feedback form</td></tr>
+    </table>
+  </div>
+</div></section>
+
+<section id="pre"><div class="wrap">
+  <h2>Before class</h2>
+  <div class="card">
+    <ol>
+      <li>Bring your own laptop and charger.</li>
+      <li>Sit with your current project group.</li>
+    </ol>
+  </div>
+</div></section>
+
+<section id="close"><div class="wrap">
+  <p class="when">15:40 – 15:50 · CLOSE</p>
+  <h2>Feedback form</h2>
+  <div class="card">
+    <p><a href="https://docs.google.com/forms/d/e/1FAIpQLScVqKvZz7aXnJnYAmWwDs7UK-LfYGeQ4a8ssflnABgwKygZFw/viewform">Open the W15 feedback form</a></p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  Tzong-Han Tsai · Department of Computer Science and Information Engineering, National Central University.<br>
+  This page carries course material only — no names, answers or marks.
+</div></footer>
+</body>
+</html>
